@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fi" class="text-size-normal">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Luppoaika — Rauhallista virikettä arkeen</title>
+  <meta name="description" content="Rauhallinen suomenkielinen aivojen aktivointisovellus: päättelyä, piirtelyä, uutismuistiinpanoja, keskusteluaiheita ja muistelua.">
+  <meta name="theme-color" content="#f7f4ee">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23274c48'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='20' fill='%23f7f4ee'%3EL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Siirry pääsisältöön</a>
+
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <div class="brand-row">
+        <button type="button" class="brand-button" data-nav="home" aria-label="Luppoaika, siirry etusivulle">
+          <span class="brand-title">Luppoaika</span>
+          <span class="brand-subtitle">Rauhallista virikettä arkeen</span>
+        </button>
+        <div class="header-quick-tools">
+          <span class="header-date" id="header-date"></span>
+          <button type="button" class="btn btn-quiet btn-sm" id="quick-text-size" title="Vaihda tekstin kokoa" aria-label="Vaihda tekstin kokoa">
+            Aa
+          </button>
+        </div>
+      </div>
+
+      <nav class="primary-nav" aria-label="Päävalikko">
+        <button type="button" class="nav-item" data-nav="home">Etusivu</button>
+        <button type="button" class="nav-item" data-nav="paattely">Päättely &amp; sanat</button>
+        <button type="button" class="nav-item" data-nav="piirtely">Piirtely</button>
+        <button type="button" class="nav-item" data-nav="uutiset">Uutiset</button>
+        <button type="button" class="nav-item" data-nav="keskustelu">Keskustelu</button>
+        <button type="button" class="nav-item" data-nav="sattuma">Sattumakortti</button>
+        <button type="button" class="nav-item" data-nav="linkit">Linkit</button>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <button type="button" class="nav-item nav-utility" data-nav="tilastot">Tulokset &amp; tilastot</button>
+        <button type="button" class="nav-item nav-utility" data-nav="asetukset">Asetukset</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-container" tabindex="-1">
+    <div id="view-root" class="view-root"></div>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-inner">
+      <div class="footer-meta">
+        <span>Luppoaika v0.1</span>
+        <span class="dot-sep" aria-hidden="true">·</span>
+        <span>Kaikki muistiinpanot ja luonnokset pysyvät vain omalla laitteellasi.</span>
+      </div>
+      <div class="footer-colophon">
+        <button type="button" class="cat-ornament-btn" id="cat-ornament-btn" title="Toimituksen kolofoni" aria-label="Toimituksen kolofoni">
+          <svg class="cat-ornament-svg" viewBox="0 0 36 22" width="32" height="20" aria-hidden="true">
+            <path d="M8 18 C7 12, 10 8, 15 8 C19 8, 22 10, 24 13 C25 11, 27 10, 29 10 C31 10, 32 12, 31 15 C30 17, 27 18, 23 18 Z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10 10 L9 5 L13 8 M17 8 L19 5 L20 9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M29 16 C33 16, 34 12, 32 10" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Subtle modal for hidden cat Easter egg -->
+  <div id="cat-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
+    <div class="modal-card cat-modal-card">
+      <div class="modal-header">
+        <h2 id="cat-modal-title" class="serif-heading">Luppoajan toimistokissa</h2>
+        <button type="button" class="btn btn-quiet btn-sm" id="cat-modal-close" aria-label="Sulje">Sulje</button>
+      </div>
+      <div class="cat-modal-body">
+        <svg class="cat-drawing" viewBox="0 0 220 110" width="220" height="110" aria-hidden="true">
+          <path d="M26 88 L194 88" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 4" opacity="0.5"/>
+          <path d="M58 86 C52 66, 66 44, 96 44 C122 44, 140 56, 148 72 C154 64, 166 60, 174 68 C180 74, 178 86, 160 86 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M68 50 L62 28 L80 42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M98 44 L106 26 L114 46" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M76 58 Q81 62 86 58" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M96 58 Q101 62 106 58" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M89 64 L93 64 L91 67 Z" fill="currentColor"/>
+          <path d="M62 63 L48 61 M63 68 L49 70 M112 63 L126 61 M111 68 L125 70" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
+          <path d="M168 82 C188 82, 198 64, 186 52 C178 44, 170 50, 174 56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <blockquote id="cat-quote" class="cat-quote"></blockquote>
+        <p class="cat-note">Toimituksen rauhallisin jäsen muistuttaa: välillä paras aivojumppa on pieni lepohetki ikkunalaudalla.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="cat-next-quote">Toinen mietelause</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/views/home.js"></script>
+  <script src="js/views/paattely.js"></script>
+  <script src="js/views/piirtely.js"></script>
+  <script src="js/views/uutiset.js"></script>
+  <script src="js/views/keskustelu.js"></script>
+  <script src="js/views/sattuma.js"></script>
+  <script src="js/views/linkit.js"></script>
+  <script src="js/views/asetukset.js"></script>
+  <script src="js/views/tilastot.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

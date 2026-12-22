@@ -1,0 +1,10 @@
+{
+  "name": "Luppoaika",
+  "short_name": "Luppoaika",
+  "description": "Rauhallista virikettä arkeen — päättelyä, piirtelyä, uutismuistiinpanoja ja muistelua.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#2f4f4f",
+  "lang": "fi"
+}
