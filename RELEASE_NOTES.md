@@ -1,5 +1,18 @@
 # Luppoaika — Julkaisutiedot
 
+## v0.2 (2026-12-22)
+
+### Lisäykset
+- Asetuksiin Oman sisällön vienti: Vie laitteen kansioon (Chrome, Edge, Brave) ja Lataa ZIP-pakettina (kaikki laitteet).
+- Viennissä piirrokset PNG-kuvina, uutismuistiinpanot, muistelut, yhteydenpitomuistio ja tulokset luettavina tiedostoina, täysi JSON-varmuuskopio ja LUE-MINUT.txt.
+- Tuo varmuuskopio (.json): sisällön siirto laitteelta toiselle, uudet merkinnät lisätään poistamatta mitään.
+
+### Muutokset
+- Asetuksissa näkyy, paljonko sisältöä on tallennettuna.
+
+### Korjaukset
+- Ei korjauksia.
+
 ## v0.1 (2026-12-22)
 
 ### Lisäykset
