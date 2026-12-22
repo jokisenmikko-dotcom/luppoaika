@@ -137,6 +137,8 @@
     optInCard.appendChild(resList);
     root.appendChild(optInCard);
 
+    if (L.Export) L.Export.renderCard(root);
+
     // 4. Linkkien osoitteet
     const linkCard = document.createElement('section');
     linkCard.className = 'card';
