@@ -1,5 +1,22 @@
 # Luppoaika — Julkaisutiedot
 
+## v0.4 (2026-12-31)
+
+### Lisäykset
+- Vasen puuvalikko isoilla näytöillä (≥900 px): moduulit, osa-alueet ja Tasot 1–20 suoritusmerkkeineen sekä kavennettava sivupalkki; kapeammilla näytöillä sivulta liukuva ☰-valikko.
+- Koko näytön pelitila ⛶-painikkeella (Koko näyttö / Poistu koko näytöstä), Fullscreen API + CSS-keskittymistila, Esc- ja takaisin-poistuminen, viimeisimmän tilan muistaminen sekä Asetukset-valinta "Aloita aina koko näytössä".
+- Alkuperätieto (Lähde: ...) näkyviin jokaiseen sananlaskuun ja arvoitukseen vastaamisen jälkeen (keruupitäjä/kokoelma ja vuosi, esim. SKS Kansanrunousarkisto, Henrik Florinus 1702, Christfrid Ganander 1783, Elias Lönnrot 1851).
+- Lähdeluettelo docs/SANANLASKUT_LAHTEET.md, jossa on kaikkien 200 tehtävän alkuperätiedot ja luettelo karsituista lainasanalaskuista.
+
+### Muutokset
+- Käyttöliittymä uudistettu sisältö edellä: yläpalkki on tiivis ja pelinäkymä täyttää ruudun ilman pystyvieritystä läppärillä, tabletilla ja puhelimella (1366×768, 1280×800, 820×1180, 1180×820, 390×844, 360×740).
+- Karsittu 26 ruotsista, saksasta, latinasta tai Raamatusta lainattua tai varmentamatonta sananlaskua ja korvattu ne aidoilla SKS:n Kansanrunousarkiston suomalaisilla sananlaskuilla.
+- Seuraava-painike pysyy suurena ja helposti osuttavana kaikilla näyttökoilla; v0.3-etenemistallennukset säilyvät yhteensopivina.
+
+### Korjaukset
+- Poistettu pelaamisen aikainen turha ruudun vieritystarve kaikista Päättely ja sanat-, Piirtely- ja Sattumakortti-näkymistä.
+- Päivitetty offline-välimuisti (sw.js) sisältämään uusi sovelluskehys (shell.js).
+
 ## v0.3 (2026-12-31)
 
 ### Lisäykset

@@ -253,6 +253,45 @@
     document.body.classList.toggle('lvl-has-sticky', state.item.answered);
     if (state.item.answered) showSticky(lv);
     else removeSticky();
+    buildBottomBar(card, lv);
+  }
+
+  // v0.4: alapalkki kortin sisällä. Ennen vastausta toimintopainikkeet, vastauksen jälkeen Seuraava.
+  function buildBottomBar(card, lv) {
+    const s = state.item;
+    const bar = el('div', 'lvl-bottom');
+    bar.id = 'lvl-bottom';
+    const actions = card.querySelector('.lvl-actions');
+    if (actions && !s.answered) {
+      actions.classList.add('lvl-bottom-actions');
+      bar.appendChild(actions);
+    }
+    if (!s.answered && s.type !== 'groups' && s.type !== 'order') {
+      // monivalinta: vihjenappi alapalkkiin
+      const hb = card.querySelector('#lvl-hint-btn');
+      if (hb) {
+        const row = hb.parentElement;
+        const wrap = el('div', 'btn-row lvl-actions lvl-bottom-actions');
+        wrap.appendChild(hb);
+        bar.appendChild(wrap);
+        if (row && row.classList.contains('btn-row')) row.remove();
+      }
+    }
+    const nb = document.getElementById('lvl-next-bar');
+    if (nb && s.answered) {
+      nb.classList.add('lvl-next-inline');
+      bar.appendChild(nb);
+    }
+    // palaute ja vihjeet omaan vieritettävään laatikkoon
+    const fb = el('div', 'lvl-feedback');
+    fb.id = 'lvl-feedback';
+    card.querySelectorAll('.notice').forEach((n) => fb.appendChild(n));
+    if (fb.childNodes.length) {
+      bar.insertBefore(fb, bar.firstChild);
+    }
+    if (!bar.childNodes.length) bar.classList.add('is-empty');
+    card.appendChild(bar);
+    card.classList.add('lvl-type-' + s.type);
   }
 
   function hintBlock(text, id) {
@@ -305,7 +344,7 @@
       const fb = el('div', 'notice lvl-explain ' + (ok ? 'notice-accent' : ''));
       fb.id = 'proverb-feedback';
       fb.setAttribute('role', 'status');
-      fb.innerHTML = '<strong>' + (ok ? 'Oikein. ' : (s.choice === -1 ? 'Aiemmin ohitettu tai väärin. ' : 'Ei aivan. ') + 'Oikea vastaus: "' + esc(it.options[it.correctIndex]) + '". ') + '</strong>' + esc(it.explanation || '');
+      fb.innerHTML = '<strong>' + (ok ? 'Oikein. ' : (s.choice === -1 ? 'Aiemmin ohitettu tai väärin. ' : 'Ei aivan. ') + 'Oikea vastaus: "' + esc(it.options[it.correctIndex]) + '". ') + '</strong>' + esc(it.explanation || '') + (it.origin ? '<span class="lvl-origin" id="proverb-origin">Lähde: ' + esc(it.origin) + '</span>' : '');
       card.appendChild(fb);
     } else if (!s.showHint && it.hint) {
       const row = el('div', 'btn-row');
@@ -640,6 +679,7 @@
     }
     root.innerHTML = '';
     removeSticky();
+    root.dataset.screen = state.screen;
 
     const header = el('div', 'view-header');
     header.innerHTML =
@@ -676,6 +716,7 @@
   L.PaattelyNav = {
     openLevel: (tab, level) => { state.tab = tab; openLevel(level, false); },
     showPicker: (tab) => { if (tab) state.tab = tab; toPicker(); },
+    fitWords,
     state
   };
 })();

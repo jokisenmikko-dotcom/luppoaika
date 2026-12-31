@@ -28,8 +28,10 @@
       L.Views.piirtelyCleanup();
     }
     const fn = L.Views[currentRoute] || L.Views.home;
+    document.body.classList.remove('gallery-open');
     fn(root, currentParams);
     updateNavHighlight();
+    if (L.Shell) L.Shell.sync(currentRoute);
   }
 
   L.navigate = function navigate(route, params) {

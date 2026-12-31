@@ -34,12 +34,12 @@
     root.appendChild(header);
 
     const cardEl = document.createElement('section');
-    cardEl.className = 'prompt-card';
+    cardEl.className = 'prompt-card sattuma-card';
     cardEl.innerHTML =
       '<div class="view-header-row">' +
       '<div><span class="kicker">Kortti ' + ((state.cardIndex % cards.length) + 1) + '/' + cards.length + '</span>' +
       '<div class="prompt-question" id="random-card-prompt">' + escapeHtml(prompt) + '</div></div>' +
-      '<button type="button" class="btn btn-secondary btn-sm" id="change-card-btn">Vaihda kortti</button>' +
+      '<span class="btn-row sattuma-head-btns"><button type="button" class="btn btn-secondary btn-sm" id="change-card-btn">Vaihda kortti</button></span>' +
       '</div>';
 
     cardEl.querySelector('#change-card-btn').addEventListener('click', () => {
@@ -84,8 +84,21 @@
       state.draft = '';
       state.statusMsg = 'Muistelu tallennettu.';
       L.rerender();
+      document.body.classList.add('gallery-open');
     });
     actions.appendChild(saveBtn);
+    const archBtn = document.createElement('button');
+    archBtn.type = 'button';
+    archBtn.id = 'archive-toggle-btn';
+    archBtn.className = 'btn btn-secondary';
+    archBtn.textContent = 'Tallennetut muistelut';
+    archBtn.setAttribute('aria-expanded', 'false');
+    archBtn.addEventListener('click', () => {
+      const open = !document.body.classList.contains('gallery-open');
+      document.body.classList.toggle('gallery-open', open);
+      archBtn.setAttribute('aria-expanded', String(open));
+    });
+    actions.appendChild(archBtn);
     cardEl.appendChild(actions);
 
     if (state.statusMsg) {
@@ -100,8 +113,9 @@
 
     // Tallennetut muistelut
     const archiveCard = document.createElement('section');
-    archiveCard.className = 'card';
-    archiveCard.innerHTML = '<h2>Tallennetut muistelut</h2>';
+    archiveCard.className = 'card reflection-archive-card';
+    archiveCard.innerHTML = '<div class="overlay-head"><h2>Tallennetut muistelut</h2><button type="button" class="btn btn-secondary btn-sm overlay-close">Sulje</button></div>';
+    archiveCard.querySelector('.overlay-close').addEventListener('click', () => document.body.classList.remove('gallery-open'));
 
     const items = L.Storage.getReflections();
     if (items.length === 0) {

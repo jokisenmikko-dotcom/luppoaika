@@ -75,6 +75,20 @@
       L.rerender();
     });
     visualCard.appendChild(hcLabel);
+    const fsLabel = document.createElement('label');
+    fsLabel.className = 'check-row';
+    fsLabel.innerHTML =
+      '<input type="checkbox" id="setting-auto-fullscreen"' + (settings.autoFullscreen ? ' checked' : '') + '>' +
+      '<span><span class="check-row-title">Aloita aina koko näytössä</span>' +
+      '<span class="check-row-desc">Kun avaat pelin tai tason, se aukeaa koko näytön tilassa. Voit poistua ✕-painikkeella tai Esc-näppäimellä.</span></span>';
+    fsLabel.querySelector('input').addEventListener('change', (e) => {
+      const next = L.Storage.getSettings();
+      next.autoFullscreen = e.target.checked;
+      L.Storage.saveSettings(next);
+      statusMsg = next.autoFullscreen ? 'Pelit alkavat jatkossa koko näytössä.' : 'Pelit alkavat jatkossa tavallisessa näkymässä.';
+      L.rerender();
+    });
+    visualCard.appendChild(fsLabel);
     root.appendChild(visualCard);
 
     // 2. Aktiiviset aiheet

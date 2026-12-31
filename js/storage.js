@@ -36,6 +36,7 @@
     },
     textSize: 'normal', // 'normal' | 'large' | 'xlarge'
     highContrast: false,
+    autoFullscreen: false, // v0.4: aloita pelit aina koko näytössä
     links: { ...DEFAULT_LINKS }
   };
 
@@ -103,6 +104,7 @@
       saveResults: { ...DEFAULT_SETTINGS.saveResults, ...(stored.saveResults || {}) },
       textSize: ['normal', 'large', 'xlarge'].includes(stored.textSize) ? stored.textSize : 'normal',
       highContrast: Boolean(stored.highContrast),
+      autoFullscreen: Boolean(stored.autoFullscreen),
       links: { ...DEFAULT_LINKS, ...(stored.links || {}) }
     };
   }
@@ -113,6 +115,7 @@
       saveResults: { ...DEFAULT_SETTINGS.saveResults, ...(next.saveResults || {}) },
       textSize: ['normal', 'large', 'xlarge'].includes(next.textSize) ? next.textSize : 'normal',
       highContrast: Boolean(next.highContrast),
+      autoFullscreen: Boolean(next.autoFullscreen),
       links: { ...DEFAULT_LINKS, ...(next.links || {}) }
     };
     safeSet(KEYS.SETTINGS, merged);
