@@ -19,7 +19,8 @@
     const S = L.Storage;
     return {
       sketches: S.getSketches(), news: S.getNewsEntries(), reflections: S.getReflections(),
-      contacts: S.getContacts(), results: S.getResults(), settings: S.getSettings()
+      contacts: S.getContacts(), results: S.getResults(), settings: S.getSettings(),
+      progress: S.getProgress ? S.getProgress() : null
     };
   }
   function counts() {
@@ -74,9 +75,28 @@
     if (!c.results.length) t.push('Ei tallennettuja tuloksia (tulosten tallennus valitaan Asetuksista).');
     add('tulokset.md', t.join('\n') + '\n');
 
+    if (c.progress && c.progress.areas) {
+      const pl = ['# Tasojen eteneminen', ''];
+      const names = { ryhmat: 'Neljän ryhmät', sananlaskut: 'Sananlaskut ja arvoitukset', jarjestys: 'Järjestys ja logiikka' };
+      Object.keys(names).forEach((area) => {
+        const lv = c.progress.areas[area] || {};
+        const keys = Object.keys(lv).sort((x, y) => Number(x) - Number(y));
+        pl.push('## ' + names[area], '');
+        if (!keys.length) pl.push('Ei aloitettuja tasoja.');
+        keys.forEach((k) => {
+          const r = lv[k] || {};
+          const ans = Object.values(r.answers || {});
+          const ok = ans.filter((x) => x && x.correct).length;
+          pl.push('- Taso ' + k + ': ' + (r.status === 'completed' ? 'suoritettu' : 'kesken') + ' · oikein ' + ok + '/' + ans.length + (typeof r.bestCorrect === 'number' ? ' · paras ' + r.bestCorrect : ''));
+        });
+        pl.push('');
+      });
+      add('tasojen-eteneminen.md', pl.join('\\n') + '\\n');
+    }
+
     add('luppoaika-varmuuskopio.json', JSON.stringify({
-      app: 'Luppoaika', version: '0.2', exportedAt: new Date().toISOString(),
-      settings: c.settings, sketches: c.sketches, news: c.news, reflections: c.reflections, contacts: c.contacts, results: c.results
+      app: 'Luppoaika', version: '0.3', exportedAt: new Date().toISOString(),
+      settings: c.settings, sketches: c.sketches, news: c.news, reflections: c.reflections, contacts: c.contacts, results: c.results, progress: c.progress
     }, null, 2));
 
     add('LUE-MINUT.txt', [
@@ -171,6 +191,9 @@
       cur.sort((a, b) => String(b.timestamp || b.updatedAt || '').localeCompare(String(a.timestamp || a.updatedAt || '')));
       localStorage.setItem(key, JSON.stringify(cur));
     });
+    if (data.progress && typeof data.progress === 'object' && data.progress.areas && L.Storage.mergeProgress) {
+      L.Storage.mergeProgress(data.progress);
+    }
     return { ok: true, msg: 'Varmuuskopio tuotu: ' + added + ' uutta merkintää lisätty.' };
   }
 

@@ -1,5 +1,21 @@
 # Luppoaika — Julkaisutiedot
 
+## v0.3 (2026-12-31)
+
+### Lisäykset
+- Neljän ryhmät, Sananlaskut ja arvoitukset sekä Järjestys ja logiikka: kussakin 20 vaativuudeltaan kasvavaa tasoa.
+- Sananlaskut ja arvoitukset: 200 tehtävää, joiden sananlaskut ja arvoitukset on tarkistettu suomalaisista lähteistä.
+- Neljän ryhmät: 60 tehtävää. Järjestys ja logiikka: 100 tehtävää.
+- Tasovalikko, joka näyttää vaikeustason, etenemisen ja tähdet; eteneminen tallentuu laitteelle ja sisältyy varmuuskopioon.
+- Suuri Seuraava-painike, joka pysyy ruudun alareunassa puhelimella, tabletilla ja läppärillä ja toimii myös Enter-näppäimellä.
+
+### Muutokset
+- Päättely ja sanat -osion aiempien yksittäisten tehtäväsarjojen tilalle tulivat tasot; kaikki tasot ovat avoinna.
+- Merkitystehtävien vääriä vastausvaihtoehtoja vaativammilla tasoilla on muutettu uskottavammiksi.
+
+### Korjaukset
+- Ei korjauksia.
+
 ## v0.2 (2026-12-22)
 
 ### Lisäykset
