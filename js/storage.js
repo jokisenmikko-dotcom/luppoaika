@@ -280,8 +280,40 @@
     return list;
   }
 
+  // Tasojen eteneminen (v0.3). Tallennetaan aina, myös kun tulosten tallennus on pois päältä.
+  const PROGRESS_KEY = 'luppoaika_progress';
+  function getProgress() {
+    const p = safeParse(localStorage.getItem(PROGRESS_KEY), null);
+    return p && typeof p === 'object' && p.areas && typeof p.areas === 'object' ? p : { version: 1, areas: {} };
+  }
+  function mergeProgress(incoming) {
+    if (!incoming || typeof incoming !== 'object' || !incoming.areas) return getProgress();
+    const cur = getProgress();
+    Object.keys(incoming.areas).forEach((area) => {
+      const src = incoming.areas[area] || {};
+      cur.areas[area] = cur.areas[area] || {};
+      Object.keys(src).forEach((k) => {
+        const a = cur.areas[area][k];
+        const b = src[k];
+        if (!b || typeof b !== 'object') return;
+        if (!a) { cur.areas[area][k] = b; return; }
+        const merged = Object.assign({}, b, a);
+        merged.answers = Object.assign({}, b.answers || {}, a.answers || {});
+        if (a.status === 'completed' || b.status === 'completed') merged.status = 'completed';
+        const best = Math.max(typeof a.bestCorrect === 'number' ? a.bestCorrect : -1, typeof b.bestCorrect === 'number' ? b.bestCorrect : -1);
+        if (best >= 0) merged.bestCorrect = best;
+        cur.areas[area][k] = merged;
+      });
+    });
+    safeSet(PROGRESS_KEY, cur);
+    return cur;
+  }
+
   L.Storage = {
     KEYS,
+    PROGRESS_KEY,
+    getProgress,
+    mergeProgress,
     DEFAULT_LINKS,
     DEFAULT_SETTINGS,
     todayIso,
