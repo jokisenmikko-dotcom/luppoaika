@@ -1271,3 +1271,313 @@ html.high-contrast .lvl-next-bar { background: #fff; border-top: 2px solid #000;
 html.text-size-large .lvl-word, html.text-size-xlarge .lvl-word { font-size: 0.8rem; }
 
 .lvl-word { white-space: nowrap; }
+
+/* ===================== Luppoaika v0.4: sovelluskehys, puuvalikko, koko näyttö ===================== */
+:root { --topbar-h: 52px; --sidebar-w: 272px; --rail-w: 64px; --fs-strip-h: 46px; }
+
+html, body { height: 100%; }
+body {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Yläpalkki */
+.topbar {
+  flex: 0 0 auto;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.6rem;
+  background: var(--bg-card);
+  border-bottom: 2px solid var(--accent);
+  position: relative;
+  z-index: 40;
+}
+.topbar .brand-button {
+  background: none; border: 0; cursor: pointer; padding: 0.2rem 0.4rem; min-height: 44px;
+  font-family: var(--font-serif); color: var(--accent);
+}
+.topbar .brand-title { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.01em; }
+.tb-btn {
+  min-width: 44px; min-height: 44px; padding: 0.2rem 0.6rem;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink); font: inherit; font-size: 0.95rem; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+}
+.tb-btn:hover { background: var(--bg-hover); border-color: var(--border); }
+.tb-menu { font-size: 1.4rem; display: none; }
+.tb-collapse { font-size: 1.2rem; }
+.topbar-tools { margin-left: auto; display: flex; align-items: center; gap: 0.2rem; }
+.header-date { font-size: 0.85rem; color: var(--ink-muted); margin-right: 0.4rem; }
+.breadcrumb { min-width: 0; overflow: hidden; border-left: 1px solid var(--border); padding-left: 0.6rem; }
+.breadcrumb ol { list-style: none; display: flex; gap: 0.3rem; margin: 0; padding: 0; white-space: nowrap; font-size: 0.92rem; color: var(--ink-muted); }
+.breadcrumb li { display: flex; align-items: center; gap: 0.3rem; min-width: 0; }
+.breadcrumb li + li::before { content: "›"; color: var(--border-strong); }
+.breadcrumb [aria-current="page"] { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.crumb-btn { background: none; border: 0; padding: 0.3rem 0.1rem; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; min-height: 36px; }
+
+/* Runko */
+.app-body { flex: 1 1 auto; min-height: 0; display: flex; position: relative; }
+.sidebar {
+  flex: 0 0 var(--sidebar-w);
+  width: var(--sidebar-w);
+  display: flex; flex-direction: column;
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border);
+  min-height: 0;
+}
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 0.3rem 0.4rem 0.3rem 0.9rem; border-bottom: 1px solid var(--border); min-height: 40px; }
+.sidebar-title { font-family: var(--font-serif); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); }
+.drawer-close { display: none; font-size: 1.2rem; }
+.tree-nav { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 0.3rem 0.3rem 0.6rem; }
+.sidebar-foot { display: flex; align-items: center; justify-content: space-between; padding: 0.2rem 0.6rem; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--ink-muted); }
+
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 0.85rem; border-left: 1px solid var(--border-strong); }
+.tree-row { display: flex; align-items: stretch; }
+.tree-toggle, .tree-toggle-spacer { flex: 0 0 28px; width: 28px; }
+.tree-toggle { border: 0; background: none; color: var(--ink-muted); font-size: 0.95rem; cursor: pointer; border-radius: var(--radius-sm); padding: 0; }
+.tree-toggle:hover { background: var(--bg-hover); }
+.tree-item {
+  flex: 1 1 auto; min-width: 0; min-height: 44px;
+  display: flex; align-items: center; gap: 0.45rem;
+  padding: 0.3rem 0.5rem; margin: 1px 0;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: none; color: var(--ink); font: inherit; font-size: 0.95rem; text-align: left; cursor: pointer;
+  line-height: 1.25;
+}
+.tree-item:hover { background: var(--bg-hover); }
+.tree-item .tree-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.tree-icon { flex: 0 0 auto; width: 1.3em; text-align: center; }
+.tree-group > .tree-row > .tree-item { font-family: var(--font-serif); font-weight: 700; letter-spacing: 0.04em; }
+.depth-1 > .tree-row > .tree-item { font-weight: 600; }
+.tree-item.ancestor { font-weight: 600; }
+.tree-item.current { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+.tree-item.current .tree-status { color: #fff; }
+.tree-level { font-size: 0.9rem; min-height: 44px; }
+.tree-status { flex: 0 0 auto; font-size: 1rem; color: var(--ink-muted); }
+.tree-level.lvl-completed .tree-status { color: var(--accent); font-weight: 700; }
+.tree-level.lvl-in_progress .tree-status { color: var(--accent-warm); }
+.tree-item.current.lvl-completed .tree-status { color: #fff; }
+
+/* Kapea kuvakepalkki */
+body.sidebar-rail .sidebar { flex-basis: var(--rail-w); width: var(--rail-w); }
+body.sidebar-rail .sidebar .tree-label, body.sidebar-rail .sidebar .tree-status,
+body.sidebar-rail .sidebar .tree-toggle, body.sidebar-rail .sidebar .tree-toggle-spacer,
+body.sidebar-rail .sidebar .sidebar-title, body.sidebar-rail .sidebar .sidebar-version,
+body.sidebar-rail .sidebar ul ul { display: none; }
+body.sidebar-rail .sidebar .tree-item { justify-content: center; padding: 0.3rem 0; }
+body.sidebar-rail .sidebar .tree-icon { font-size: 1.3rem; }
+body.sidebar-rail .sidebar .depth-1 > .tree-row > .tree-item:not(:has(.tree-icon)) { display: none; }
+
+.main-container {
+  flex: 1 1 auto; min-width: 0; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  max-width: none; width: auto; margin: 0;
+  padding: 0.9rem 1.2rem 1rem;
+  display: flex; flex-direction: column;
+}
+.view-root { flex: 1 0 auto; width: 100%; max-width: 1100px; margin: 0 auto; min-height: 0; }
+.main-container .site-footer { margin-top: 1.5rem; }
+
+/* Sisältö ensin: pienemmät otsikot */
+.view-header { margin-bottom: 0.6rem; padding-bottom: 0.3rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; }
+.view-header h1 { font-size: clamp(1.25rem, 2.2vw, 1.6rem); margin: 0; }
+.view-header .kicker { flex-basis: 100%; margin: 0; }
+.view-header .view-lead { flex-basis: 100%; margin: 0.2rem 0 0; }
+.help-toggle { min-height: 36px; padding: 0.1rem 0.5rem; font-size: 0.85rem; }
+
+/* ---------- Pelinäkymät ilman vieritystä ---------- */
+body.play-fit .main-container { overflow: hidden; padding: 0.5rem 0.8rem; }
+body.play-fit .site-footer { display: none; }
+body.play-fit .view-root { flex: 1 1 auto; height: 100%; display: flex; flex-direction: column; max-width: 1200px; }
+body.play-fit .view-header { display: none; }
+
+/* Tasotehtävä */
+body.level-screen #view-root > .subtabs { display: none; }
+.lvl-body { min-height: 0; }
+body.level-screen .lvl-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.lvl-play.card { padding: 0; }
+body.level-screen .lvl-play {
+  flex: 1 1 auto; min-height: 0; width: 100%;
+  display: flex; flex-direction: column;
+  padding: clamp(0.35rem, 1vh, 0.8rem) clamp(0.5rem, 1.5vw, 1rem);
+  margin: 0;
+}
+.lvl-play-top { flex: 0 0 auto; display: flex; align-items: center; gap: 0.3rem 0.8rem; flex-wrap: nowrap; }
+body.level-screen .lvl-play-top h2 { font-size: clamp(0.95rem, 1.8vw, 1.2rem); margin: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.level-screen .lvl-play-title { min-width: 0; flex: 1 1 auto; }
+body.level-screen .lvl-play-top .kicker { font-size: 0.72rem; }
+body.level-screen .lvl-play-top .btn { min-height: 40px; }
+.lvl-play-top .game-fs-btn { margin-left: auto; flex: 0 0 auto; min-height: 40px; }
+body.level-screen .lvl-progress { flex: 0 0 auto; display: flex; align-items: center; gap: 0.6rem; margin: 0.25rem 0 0.35rem; }
+body.level-screen .lvl-progress-label { margin: 0; font-size: 0.85rem; white-space: nowrap; }
+body.level-screen .lvl-progress-track { flex: 1 1 auto; height: 0.4rem; }
+body.level-screen .lvl-intro { display: none; }
+
+body.level-screen .lvl-question { flex: 0 0 auto; margin: 0 0 0.3rem; }
+body.level-screen .lvl-question .kicker { font-size: 0.72rem; }
+body.level-screen .lvl-prompt { font-size: clamp(1rem, 0.8rem + 0.9vw, 1.35rem); line-height: 1.3; margin: 0.1rem 0 0.2rem; }
+body.level-screen .lvl-question .muted { margin: 0.1rem 0; font-size: 0.88rem; }
+
+/* kortin lapset: yläosa, tehtävä, alapalkki. Tehtäväalue venyy. */
+body.level-screen .lvl-play > .option-list,
+body.level-screen .lvl-play > .order-list,
+body.level-screen .lvl-play > .lvl-groups-grid,
+body.level-screen .lvl-play > .connections-solved-list { min-height: 0; }
+
+body.level-screen .option-list { flex: 1 1 auto; display: grid; grid-template-columns: 1fr; grid-auto-rows: minmax(44px, 1fr); gap: clamp(0.25rem, 0.8vh, 0.5rem); margin: 0.2rem 0; min-height: 0; }
+body.level-screen .lvl-option { min-height: 44px; padding: 0.3rem 0.7rem; font-size: clamp(0.9rem, 0.8rem + 0.4vw, 1.05rem); align-items: center; }
+@media (min-width: 1000px) and (min-height: 600px) {
+  body.level-screen .lvl-type-choice .option-list, body.level-screen .lvl-type-logic .option-list { grid-template-columns: 1fr 1fr; }
+}
+
+body.level-screen .order-list { flex: 1 1 auto; display: flex; flex-direction: column; gap: clamp(0.15rem, 0.6vh, 0.4rem); margin: 0.2rem 0; min-height: 0; }
+body.level-screen .order-item { flex: 1 1 0; min-height: 0; padding: 0.15rem 0.5rem; }
+body.level-screen .lvl-move { min-width: 44px; min-height: 40px; height: 100%; max-height: 48px; }
+
+body.level-screen .connections-solved-list { flex: 0 1 auto; gap: 0.25rem; margin: 0.1rem 0; overflow: hidden; }
+body.level-screen .connections-solved-band { padding: 0.2rem 0.5rem; }
+body.level-screen .lvl-groups-grid {
+  flex: 1 1 auto; min-height: 0; margin: 0.2rem 0;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(0.2rem, 0.7vh, 0.45rem);
+}
+body.level-screen .lvl-word { min-height: 0; height: 100%; padding: 0.15rem 0.2rem; }
+
+.lvl-bottom { flex: 0 0 auto; display: flex; flex-direction: column; gap: 0.3rem; padding-top: 0.3rem; }
+.lvl-bottom.is-empty { display: none; }
+.lvl-feedback { max-height: 22vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; }
+.lvl-feedback .notice { margin: 0; padding: 0.35rem 0.6rem; font-size: 0.9rem; line-height: 1.4; }
+.lvl-bottom .btn-row { margin: 0; gap: 0.4rem; }
+.lvl-bottom .btn { min-height: 46px; }
+.lvl-next-bar.lvl-next-inline {
+  position: static; inset: auto; box-shadow: none; border: 0; background: none; padding: 0; margin: 0;
+  display: flex; justify-content: flex-end;
+}
+.lvl-next-inline .lvl-next-btn { min-height: 56px; min-width: 16rem; font-size: 1.1rem; }
+body.lvl-has-sticky .main-container { padding-bottom: 0.5rem; }
+body.lvl-has-sticky .site-footer { margin-bottom: 0; }
+
+/* Piirtely */
+body.play-fit .piirtely-card {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0;
+  padding: clamp(0.35rem, 1vh, 0.8rem) clamp(0.5rem, 1.5vw, 1rem);
+}
+body.play-fit #view-root > .subtabs { flex: 0 0 auto; margin-bottom: 0.35rem; }
+body.play-fit #view-root > .subtabs .subtab { min-height: 40px; padding: 0.2rem 0.7rem; }
+.piirtely-card .view-header-row { flex: 0 0 auto; align-items: center; margin: 0 0 0.3rem; gap: 0.4rem; }
+.piirtely-card .view-header-row h2 { font-size: clamp(1rem, 0.85rem + 0.7vw, 1.3rem); margin: 0; }
+.piirtely-card .view-header-row .muted { display: none; }
+.piirtely-prompt-btns { align-items: center; }
+body.play-fit .drawing-toolbar { flex: 0 0 auto; margin: 0.2rem 0; padding: 0.2rem 0; gap: 0.4rem; }
+body.play-fit .canvas-wrap { flex: 1 1 auto; min-height: 0; display: flex; }
+body.play-fit .drawing-canvas { height: 100%; flex: 1 1 auto; min-height: 0; }
+body.play-fit .piirtely-card > .btn-row { flex: 0 0 auto; margin-top: 0.4rem !important; }
+body.play-fit .memory-reference-box { flex: 0 0 auto; max-height: 24vh; overflow: auto; margin: 0.2rem 0; padding: 0.3rem 0.5rem; }
+body.play-fit #drawing-status { flex: 0 0 auto; margin: 0.2rem 0 0; padding: 0.2rem 0.5rem; }
+
+/* Sattumakortti */
+body.play-fit .sattuma-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: clamp(0.4rem, 1.2vh, 0.9rem) clamp(0.5rem, 1.5vw, 1rem); }
+.sattuma-card .view-header-row { flex: 0 0 auto; }
+.sattuma-head-btns { align-items: center; flex-wrap: nowrap; }
+body.play-fit .sattuma-card .field { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0.3rem 0; }
+body.play-fit #reflection-text { flex: 1 1 auto; min-height: 60px; resize: none; }
+body.play-fit .sattuma-card > .btn-row { flex: 0 0 auto; }
+body.play-fit #reflection-status { flex: 0 0 auto; }
+
+/* Luonnoskirja / arkisto päälle avautuvana paneelina pelinäkymissä */
+body.play-fit .sketch-gallery-card, body.play-fit .reflection-archive-card {
+  display: none; position: fixed; z-index: 60;
+  left: 50%; top: calc(var(--topbar-h) + 0.6rem); transform: translateX(-50%);
+  width: min(92vw, 820px); max-height: calc(100dvh - var(--topbar-h) - 1.2rem); overflow-y: auto;
+  box-shadow: var(--shadow-md); border: 2px solid var(--accent); margin: 0 !important;
+}
+body.play-fit.gallery-open .sketch-gallery-card, body.play-fit.gallery-open .reflection-archive-card { display: block; }
+.overlay-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.overlay-head h2 { margin: 0; }
+body:not(.play-fit) .overlay-close { display: none; }
+
+/* ---------- Koko näytön tila ---------- */
+body.fs-mode .topbar, body.fs-mode .sidebar, body.fs-mode .drawer-backdrop { display: none !important; }
+body.fs-mode { padding-top: var(--fs-strip-h); }
+.fs-strip {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--fs-strip-h); z-index: 70;
+  display: flex; align-items: center; gap: 0.6rem; padding: 0 0.6rem;
+  background: var(--accent); color: #fff;
+}
+.fs-strip[hidden] { display: none; }
+.fs-title { font-family: var(--font-serif); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-progress { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fs-strip .tb-btn { color: #fff; border-color: rgba(255,255,255,0.5); }
+.fs-strip .tb-btn:hover { background: rgba(255,255,255,0.15); }
+.fs-strip .fs-hint { margin-left: 0.3rem; }
+body.fs-mode .main-container { padding: 0.4rem 0.6rem; }
+body.fs-mode.play-fit .view-root { max-width: none; }
+body.fs-mode .lvl-prompt { font-size: clamp(1.15rem, 1rem + 1.2vw, 1.8rem); }
+body.fs-mode .lvl-option { font-size: clamp(1rem, 0.9rem + 0.6vw, 1.35rem); }
+body.fs-mode .lvl-word { font-size: clamp(0.9rem, 0.8rem + 0.8vw, 1.4rem); }
+body.fs-mode .order-item-label { font-size: clamp(0.95rem, 0.85rem + 0.5vw, 1.25rem); }
+body.fs-mode .prompt-question { font-size: clamp(1.2rem, 1rem + 1vw, 1.8rem); }
+body.fs-mode .lvl-next-inline .lvl-next-btn { min-height: 62px; font-size: 1.25rem; }
+body.fs-mode .game-fs-btn { display: none; }
+
+/* ---------- Tabletti pysty ja puhelin: laatikko ---------- */
+@media (max-width: 899px) {
+  .tb-menu { display: inline-flex; }
+  .tb-collapse { display: none; }
+  .sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 80;
+    width: min(86vw, 330px); flex-basis: auto;
+    transform: translateX(-102%); transition: transform 0.2s ease;
+    box-shadow: var(--shadow-md);
+    visibility: hidden;
+  }
+  body.drawer-open .sidebar { transform: none; visibility: visible; }
+  .drawer-close { display: inline-flex; }
+  .drawer-backdrop { position: fixed; inset: 0; background: rgba(31,35,33,0.45); z-index: 75; }
+  .drawer-backdrop[hidden] { display: none; }
+  body.sidebar-rail .sidebar { width: min(86vw, 330px); }
+  body.sidebar-rail .sidebar .tree-label, body.sidebar-rail .sidebar .tree-status { display: inline; }
+  body.sidebar-rail .sidebar ul ul { display: block; }
+  body.sidebar-rail .sidebar .tree-toggle, body.sidebar-rail .sidebar .tree-toggle-spacer { display: inline-block; }
+  .header-date { display: none; }
+}
+@media (max-width: 640px) {
+  :root { --topbar-h: 48px; }
+  .topbar { padding: 0 0.3rem; gap: 0.15rem; }
+  .topbar .brand-title { font-size: 1.1rem; }
+  .topbar .brand-button { padding: 0.2rem 0.2rem; }
+  .breadcrumb { padding-left: 0.3rem; font-size: 0.85rem; }
+  .breadcrumb li:not(:last-child) { display: none; }
+  .tb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fs-toggle .tb-label { display: none; }
+  .main-container { padding: 0.6rem; }
+  body.play-fit .main-container { padding: 0.35rem 0.4rem; }
+  body.level-screen .lvl-play-top .btn span, body.level-screen #lvl-back { font-size: 0.85rem; }
+  .lvl-next-inline .lvl-next-btn { width: 100%; min-width: 0; }
+  .lvl-next-bar.lvl-next-inline { display: block; }
+  body.level-screen .lvl-bottom .btn { padding-left: 0.5rem; padding-right: 0.5rem; }
+  body.play-fit .piirtely-card > .btn-row .btn { font-size: 0.85rem; padding: 0.3rem 0.5rem; }
+}
+@media (max-height: 500px) {
+  .lvl-feedback { max-height: 18vh; }
+}
+
+
+/* v0.4 korjaukset */
+.breadcrumb li { flex: 0 1 auto; }
+.breadcrumb li > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16rem; }
+.breadcrumb li + li::before { flex: 0 0 auto; }
+@media (max-width: 1100px) { .breadcrumb li:not(:last-child) { display: none; } }
+.tb-collapse { font-family: var(--font-sans); }
+body.level-screen .lvl-type-groups .lvl-feedback .lvl-explain { display: none; }
+body.level-screen .connections-solved-list { overflow-y: auto; flex: 0 1 auto; }
+body.level-screen .lvl-type-groups .connections-solved-list { flex: 1 1 auto; }
+
+.lvl-origin { display: block; margin-top: 0.2rem; font-size: 0.82em; color: var(--ink-muted); font-style: italic; }

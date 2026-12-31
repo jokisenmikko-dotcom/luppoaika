@@ -76,8 +76,8 @@
   function setupCanvas(canvas) {
     currentCanvas = canvas;
     const rect = canvas.getBoundingClientRect();
-    const cssW = Math.max(280, Math.round(rect.width || 720));
-    const cssH = Math.max(260, Math.round(rect.height || 400));
+    const cssW = Math.max(200, Math.round(rect.width || 720));
+    const cssH = Math.max(120, Math.round(rect.height || 400));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     canvas.width = Math.round(cssW * dpr);
@@ -214,7 +214,7 @@
     root.appendChild(tabs);
 
     const card = document.createElement('div');
-    card.className = 'card';
+    card.className = 'card piirtely-card';
 
     // Aihe-rivi
     const promptRow = document.createElement('div');
@@ -231,7 +231,7 @@
     }
 
     const promptBtns = document.createElement('div');
-    promptBtns.className = 'btn-row';
+    promptBtns.className = 'btn-row piirtely-prompt-btns';
     const changePromptBtn = document.createElement('button');
     changePromptBtn.type = 'button';
     changePromptBtn.className = 'btn btn-secondary btn-sm';
@@ -478,6 +478,7 @@
       });
       if (res.ok) {
         state.statusMsg = 'Luonnos tallennettu luonnoskirjaan.';
+        document.body.classList.add('gallery-open');
         L.Storage.recordResult('piirtely', {
           title: currentPromptTitle(),
           summary: 'Luonnos tallennettu',
@@ -504,7 +505,18 @@
       a.click();
     });
 
-    saveRow.append(saveBtn, downloadBtn);
+    const galBtn = document.createElement('button');
+    galBtn.type = 'button';
+    galBtn.id = 'gallery-toggle-btn';
+    galBtn.className = 'btn btn-secondary';
+    galBtn.textContent = 'Luonnoskirja';
+    galBtn.setAttribute('aria-expanded', 'false');
+    galBtn.addEventListener('click', () => {
+      const open = !document.body.classList.contains('gallery-open');
+      document.body.classList.toggle('gallery-open', open);
+      galBtn.setAttribute('aria-expanded', String(open));
+    });
+    saveRow.append(saveBtn, downloadBtn, galBtn);
     card.appendChild(saveRow);
 
     const statusEl = document.createElement('div');
@@ -521,9 +533,10 @@
 
     // Luonnoskirja
     const galCard = document.createElement('section');
-    galCard.className = 'card';
+    galCard.className = 'card sketch-gallery-card';
     galCard.style.marginTop = '1.25rem';
-    galCard.innerHTML = '<h2>Luonnoskirja</h2><p class="muted small-text">Tallennetut piirroksesi pysyvät tämän selaimen muistissa.</p>';
+    galCard.innerHTML = '<div class="overlay-head"><h2>Luonnoskirja</h2><button type="button" class="btn btn-secondary btn-sm overlay-close">Sulje</button></div><p class="muted small-text">Tallennetut piirroksesi pysyvät tämän selaimen muistissa.</p>';
+    galCard.querySelector('.overlay-close').addEventListener('click', () => document.body.classList.remove('gallery-open'));
     const galContainer = document.createElement('div');
     galContainer.id = 'sketch-gallery';
     galCard.appendChild(galContainer);
@@ -580,4 +593,28 @@
   };
 
   L.Views.piirtelyCleanup = clearTimers;
+  // v0.4: sovita piirtoalue uuteen kokoon (koko näyttö, kierto) säilyttäen piirros.
+  L.Views.piirtelyResize = function piirtelyResize() {
+    const canvas = currentCanvas;
+    if (!canvas || !canvas.isConnected) return;
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(200, Math.round(rect.width));
+    const cssH = Math.max(120, Math.round(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width === Math.round(cssW * dpr) && canvas.height === Math.round(cssH * dpr)) return;
+    const snap = document.createElement('canvas');
+    snap.width = canvas.width; snap.height = canvas.height;
+    snap.getContext('2d').drawImage(canvas, 0, 0);
+    const oldCssW = canvas.width / dpr, oldCssH = canvas.height / dpr;
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr, dpr);
+    fillPaper(ctx, cssW, cssH);
+    const k = Math.min(cssW / oldCssW, cssH / oldCssH);
+    ctx.drawImage(snap, 0, 0, oldCssW * k, oldCssH * k);
+    undoStack = [];
+    pushUndo(canvas);
+  };
 })();

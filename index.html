@@ -12,48 +12,30 @@
 <body>
   <a class="skip-link" href="#main-content">Siirry pääsisältöön</a>
 
-  <header class="site-header" role="banner">
-    <div class="header-inner">
-      <div class="brand-row">
-        <button type="button" class="brand-button" data-nav="home" aria-label="Luppoaika, siirry etusivulle">
-          <span class="brand-title">Luppoaika</span>
-          <span class="brand-subtitle">Rauhallista virikettä arkeen</span>
-        </button>
-        <div class="header-quick-tools">
-          <span class="header-date" id="header-date"></span>
-          <button type="button" class="btn btn-quiet btn-sm" id="quick-text-size" title="Vaihda tekstin kokoa" aria-label="Vaihda tekstin kokoa">
-            Aa
-          </button>
-        </div>
-      </div>
-
-      <nav class="primary-nav" aria-label="Päävalikko">
-        <button type="button" class="nav-item" data-nav="home">Etusivu</button>
-        <button type="button" class="nav-item" data-nav="paattely">Päättely &amp; sanat</button>
-        <button type="button" class="nav-item" data-nav="piirtely">Piirtely</button>
-        <button type="button" class="nav-item" data-nav="uutiset">Uutiset</button>
-        <button type="button" class="nav-item" data-nav="keskustelu">Keskustelu</button>
-        <button type="button" class="nav-item" data-nav="sattuma">Sattumakortti</button>
-        <button type="button" class="nav-item" data-nav="linkit">Linkit</button>
-        <span class="nav-divider" aria-hidden="true"></span>
-        <button type="button" class="nav-item nav-utility" data-nav="tilastot">Tulokset &amp; tilastot</button>
-        <button type="button" class="nav-item nav-utility" data-nav="asetukset">Asetukset</button>
-      </nav>
+  <header class="topbar site-header" role="banner">
+    <button type="button" class="tb-btn tb-menu" id="drawer-toggle" aria-label="Avaa sisällysvalikko" aria-controls="sidebar" aria-expanded="false">☰</button>
+    <button type="button" class="tb-btn tb-collapse" id="sidebar-collapse" aria-label="Pienennä sivupalkki" aria-controls="sidebar" aria-expanded="true">&laquo;</button>
+    <button type="button" class="brand-button" data-nav="home" aria-label="Luppoaika, siirry etusivulle">
+      <span class="brand-title">Luppoaika</span>
+    </button>
+    <nav class="breadcrumb" id="breadcrumb" aria-label="Nykyinen sijainti"></nav>
+    <div class="topbar-tools header-quick-tools">
+      <span class="header-date" id="header-date"></span>
+      <button type="button" class="tb-btn" id="quick-text-size" title="Vaihda tekstin kokoa" aria-label="Vaihda tekstin kokoa">Aa</button>
+      <button type="button" class="tb-btn fs-toggle" id="fs-toggle" aria-label="Koko näyttö" aria-pressed="false" title="Koko näyttö" aria-label="Koko näyttö"><span aria-hidden="true">⛶</span><span class="tb-label"> Koko näyttö</span></button>
+      <button type="button" class="tb-btn" data-nav="asetukset" title="Asetukset" aria-label="Asetukset"><span aria-hidden="true">⚙</span><span class="tb-label"> Asetukset</span></button>
     </div>
   </header>
 
-  <main id="main-content" class="main-container" tabindex="-1">
-    <div id="view-root" class="view-root"></div>
-  </main>
-
-  <footer class="site-footer" role="contentinfo">
-    <div class="footer-inner">
-      <div class="footer-meta">
-        <span>Luppoaika v0.3</span>
-        <span class="dot-sep" aria-hidden="true">·</span>
-        <span>Kaikki muistiinpanot ja luonnokset pysyvät vain omalla laitteellasi.</span>
+  <div class="app-body">
+    <aside class="sidebar" id="sidebar" aria-label="Sisällysvalikko">
+      <div class="sidebar-head">
+        <span class="sidebar-title">Sisällys</span>
+        <button type="button" class="tb-btn drawer-close" id="drawer-close" aria-label="Sulje sisällysvalikko">✕</button>
       </div>
-      <div class="footer-colophon">
+      <nav class="tree-nav" id="tree-nav" aria-label="Moduulit ja tasot"></nav>
+      <div class="sidebar-foot">
+        <span class="sidebar-version">Luppoaika v0.4</span>
         <button type="button" class="cat-ornament-btn" id="cat-ornament-btn" title="Toimituksen kolofoni" aria-label="Toimituksen kolofoni">
           <svg class="cat-ornament-svg" viewBox="0 0 36 22" width="32" height="20" aria-hidden="true">
             <path d="M8 18 C7 12, 10 8, 15 8 C19 8, 22 10, 24 13 C25 11, 27 10, 29 10 C31 10, 32 12, 31 15 C30 17, 27 18, 23 18 Z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
@@ -62,8 +44,29 @@
           </svg>
         </button>
       </div>
-    </div>
-  </footer>
+    </aside>
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+    <main id="main-content" class="main-container" tabindex="-1">
+      <div id="view-root" class="view-root"></div>
+      <footer class="site-footer" role="contentinfo">
+        <div class="footer-inner">
+          <div class="footer-meta">
+            <span>Luppoaika v0.4</span>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <span>Kaikki muistiinpanot ja luonnokset pysyvät vain omalla laitteellasi.</span>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="fs-strip" id="fs-strip" hidden role="region" aria-label="Koko näytön tila">
+    <span class="fs-title" id="fs-title"></span>
+    <span class="fs-progress" id="fs-progress"></span>
+    <button type="button" class="tb-btn fs-hint" id="fs-hint" hidden>Vihje</button>
+    <button type="button" class="tb-btn fs-exit" id="fs-exit" aria-label="Poistu koko näytöstä">✕ <span class="tb-label">Poistu</span></button>
+  </div>
 
   <!-- Subtle modal for hidden cat Easter egg -->
   <div id="cat-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
@@ -111,6 +114,7 @@
   <script src="js/vienti.js"></script>
   <script src="js/views/asetukset.js"></script>
   <script src="js/views/tilastot.js"></script>
+  <script src="js/shell.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

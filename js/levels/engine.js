@@ -57,7 +57,7 @@
       type: area === 'jarjestys' ? 'logic' : 'choice', id,
       kind: str(raw.kind, area === 'jarjestys' ? 'Logiikka' : 'Kysymys'),
       title: str(raw.title), prompt: str(raw.prompt), options: raw.options.map(String), correctIndex: ci,
-      hint: str(raw.hint), explanation: str(raw.explanation), source: str(raw.source)
+      hint: str(raw.hint), explanation: str(raw.explanation), origin: str(raw.origin), source: str(raw.source)
     };
   }
 
