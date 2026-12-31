@@ -1,579 +1,681 @@
+// Luppoaika v0.3 — Päättely ja sanat: tasovalikko ja tasojen tehtävät.
 (function () {
+  'use strict';
   const L = (window.Luppoaika = window.Luppoaika || {});
   L.Views = L.Views || {};
+  const E = L.LevelEngine;
+
+  const TABS = [
+    { id: 'neljan_ryhmat', area: 'ryhmat', label: 'Neljän ryhmät' },
+    { id: 'sananlaskut', area: 'sananlaskut', label: 'Sananlaskut ja arvoitukset' },
+    { id: 'jarjestys', area: 'jarjestys', label: 'Järjestys ja logiikka' }
+  ];
 
   const state = {
     tab: 'neljan_ryhmat',
-    nrIndex: 0,
-    nrSolved: [],
-    nrSelected: [],
-    nrWords: [],
-    nrAttempts: 0,
-    nrFeedback: '',
-    nrHint: '',
-    nrRevealed: false,
-    nrRecorded: false,
-
-    saIndex: 0,
-    saAnswered: null,
-    saShowHint: false,
-    saSessionRight: 0,
-    saSessionTotal: 0,
-
-    jlIndex: 0,
-    jlOrder: [],
-    jlChecked: null,
-    jlShowHint: false
+    screen: 'picker', // 'picker' | 'level' | 'summary'
+    level: null,
+    index: 0,
+    summary: null,
+    item: null // tehtäväkohtainen tila
   };
 
-  function shuffleArray(arr, seedVal) {
-    const copy = arr.slice();
-    let s = seedVal || 12345;
-    for (let i = copy.length - 1; i > 0; i--) {
-      s = (s * 1664525 + 1013904223) % 4294967296;
-      const j = Math.floor((s / 4294967296) * (i + 1));
-      const tmp = copy[i];
-      copy[i] = copy[j];
-      copy[j] = tmp;
+  function area() { return E.TAB_TO_AREA[state.tab] || 'ryhmat'; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function el(tag, cls, html) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+  function button(cls, text, onClick, id) {
+    const b = el('button', cls);
+    b.type = 'button';
+    if (id) b.id = id;
+    b.textContent = text;
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  }
+  function announce(msg) {
+    const lr = document.getElementById('live-region');
+    if (lr) lr.textContent = msg;
+  }
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
     }
-    return copy;
+    return a;
+  }
+  function dots(n) {
+    let s = '<span class="lvl-dots" role="img" aria-label="Vaikeustaso ' + n + '/5">';
+    for (let i = 1; i <= 5; i++) s += '<span class="lvl-dot' + (i <= n ? ' on' : '') + '" aria-hidden="true"></span>';
+    return s + '</span>';
+  }
+  function starsText(n) {
+    let s = '';
+    for (let i = 1; i <= 3; i++) s += i <= n ? '★' : '☆';
+    return s;
+  }
+  function fmtTime(sec) {
+    if (sec == null) return '';
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m > 0 ? m + ' min ' + s + ' s' : s + ' s';
   }
 
-  function initConnections(index) {
-    const puzzles = L.Data.CONNECTIONS_PUZZLES;
-    state.nrIndex = ((index % puzzles.length) + puzzles.length) % puzzles.length;
-    const p = puzzles[state.nrIndex];
-    const allWords = [];
-    p.groups.forEach((g, gi) => {
-      g.words.forEach((w) => allWords.push({ word: w, groupIndex: gi }));
+  // ---------- Tasovalikko ----------
+  function renderPicker(body) {
+    const a = area();
+    const info = E.AREAS[a];
+    const ov = E.getAreaOverview(a);
+    const rec = E.recommendedLevel(a);
+    const recInfo = ov.find((x) => x.level === rec);
+    const doneCount = ov.filter((x) => x.status === 'completed').length;
+
+    const card = el('section', 'card lvl-picker');
+    card.setAttribute('aria-labelledby', 'lvl-picker-title');
+    const head = el('div', 'lvl-picker-head');
+    head.innerHTML =
+      '<div><h2 id="lvl-picker-title">' + esc(info.label) + ' · tasot</h2>' +
+      '<p class="muted small-text">' + ov.length + ' tasoa, vaikeus kasvaa taso kerrallaan. Kaikki tasot ovat avoinna, mutta suosittelemme etenemään järjestyksessä. ' +
+      'Suoritettu ' + doneCount + '/' + ov.length + ' tasoa.</p></div>';
+    const cont = button('btn btn-primary lvl-continue', recInfo && recInfo.status === 'in_progress' ? 'Jatka tasolta ' + rec : (doneCount === ov.length ? 'Pelaa uudelleen tasolta ' + rec : 'Aloita tasolta ' + rec), () => openLevel(rec, false), 'lvl-continue');
+    cont.setAttribute('aria-label', cont.textContent + (recInfo ? ': ' + recInfo.title : ''));
+    head.appendChild(cont);
+    card.appendChild(head);
+
+    const grid = el('div', 'lvl-grid');
+    grid.setAttribute('role', 'list');
+    ov.forEach((x) => {
+      const tile = button('lvl-tile lvl-' + x.status + (x.level === rec ? ' lvl-recommended' : ''));
+      tile.setAttribute('role', 'listitem');
+      tile.dataset.level = String(x.level);
+      tile.dataset.area = a;
+      const statusTxt = x.status === 'completed'
+        ? '✓ Suoritettu · ' + starsText(x.stars) + ' · ' + x.bestCorrect + '/' + x.total
+        : x.status === 'in_progress' ? '◐ Kesken · ' + x.done + '/' + x.total : '○ Ei aloitettu';
+      tile.innerHTML =
+        '<span class="lvl-tile-top"><span class="lvl-num">Taso ' + x.level + '</span>' + dots(x.difficulty) + '</span>' +
+        '<span class="lvl-title">' + esc(x.title) + '</span>' +
+        '<span class="lvl-status">' + statusTxt + '</span>' + (x.level === rec ? '<span class="lvl-rec-badge">Suositus</span>' : '') + '';
+      tile.setAttribute('aria-label', 'Taso ' + x.level + ': ' + x.title + '. Vaikeus ' + x.difficulty + '/5. ' + statusTxt.replace(/[✓◐○★☆]/g, '').trim());
+      tile.addEventListener('click', () => openLevel(x.level, false));
+      grid.appendChild(tile);
     });
-    state.nrWords = shuffleArray(allWords, 913 + state.nrIndex * 37);
-    state.nrSolved = [];
-    state.nrSelected = [];
-    state.nrAttempts = 0;
-    state.nrFeedback = '';
-    state.nrHint = '';
-    state.nrRevealed = false;
-    state.nrRecorded = false;
+    card.appendChild(grid);
+    const legend = el('p', 'muted small-text lvl-legend', 'Merkinnät: ○ ei aloitettu · ◐ kesken · ✓ suoritettu. Tähdet: ★★★ vähintään 90 % oikein, ★★ vähintään 60 %, ★ suoritettu. Pisteet osoittavat vaikeuden (1–5).');
+    card.appendChild(legend);
+    body.appendChild(card);
   }
 
-  function initOrderPuzzle(index) {
-    const puzzles = L.Data.ORDER_PUZZLES;
-    state.jlIndex = ((index % puzzles.length) + puzzles.length) % puzzles.length;
-    const p = puzzles[state.jlIndex];
-    let shuffled = shuffleArray(p.items, 417 + state.jlIndex * 29);
-    // Varmista ettei lista ole valmiiksi täysin oikeassa järjestyksessä
-    if (shuffled.every((item, idx) => item.id === p.items[idx].id)) {
-      const tmp = shuffled[0];
-      shuffled[0] = shuffled[shuffled.length - 1];
-      shuffled[shuffled.length - 1] = tmp;
+  function openLevel(level, restart) {
+    const a = area();
+    const lv = E.getLevel(a, level);
+    if (!lv) return;
+    const rec = E.startLevel(a, lv.level, restart);
+    state.level = lv.level;
+    state.summary = null;
+    if (restart) {
+      state.index = 0;
+    } else {
+      // jatka ensimmäisestä vastaamattomasta tehtävästä
+      const answers = rec.answers || {};
+      let idx = lv.items.findIndex((it) => !(answers[it.id] && answers[it.id].done));
+      if (idx < 0) idx = 0;
+      if (rec.status === 'completed' && idx === 0 && lv.items.every((it) => answers[it.id] && answers[it.id].done)) {
+        // suoritettu taso avataan alusta uudelleen, mutta aiempi tulos säilyy parhaana
+        E.startLevel(a, lv.level, true);
+      }
+      state.index = idx;
     }
-    state.jlOrder = shuffled;
-    state.jlChecked = null;
-    state.jlShowHint = false;
+    state.screen = 'level';
+    state.item = null;
+    L.rerender();
+    window.scrollTo({ top: 0 });
   }
 
-  initConnections(0);
-  initOrderPuzzle(0);
+  function toPicker() {
+    state.screen = 'picker';
+    state.item = null;
+    removeSticky();
+    L.rerender();
+    window.scrollTo({ top: 0 });
+  }
 
-  function renderConnections(container) {
-    const puzzle = L.Data.CONNECTIONS_PUZZLES[state.nrIndex];
-    const card = document.createElement('div');
-    card.className = 'card';
+  // Pienennä pitkien sanojen fonttia, kunnes sana mahtuu laattaaansa (myös suurella tekstikoolla).
+  const measureCtx = document.createElement('canvas').getContext('2d');
+  function fitWords(grid) {
+    if (!measureCtx) return;
+    grid.querySelectorAll('.lvl-word').forEach((b) => {
+      b.style.fontSize = '';
+      const cs = getComputedStyle(b);
+      let size = parseFloat(cs.fontSize);
+      const avail = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+      if (!(avail > 0)) return;
+      const font = (px) => cs.fontStyle + ' ' + cs.fontWeight + ' ' + px + 'px ' + cs.fontFamily;
+      measureCtx.font = font(size);
+      let guard = 0;
+      while (measureCtx.measureText(b.textContent).width > avail && size > 8 && guard++ < 30) {
+        size -= 0.5;
+        measureCtx.font = font(size);
+      }
+      if (guard > 0) b.style.fontSize = size + 'px';
+    });
+  }
 
-    const topRow = document.createElement('div');
-    topRow.className = 'view-header-row';
-    topRow.innerHTML =
-      '<div><span class="kicker">Neljän ryhmät · Tehtävä ' + (state.nrIndex + 1) + '/' + L.Data.CONNECTIONS_PUZZLES.length + '</span>' +
-      '<h2>' + puzzle.title + '</h2>' +
-      '<p class="muted small-text">Valitse neljä sanaa, joilla on yhteinen tekijä, ja paina Tarkista valinta. Yrityksiä: ' + state.nrAttempts + '.</p></div>';
+  // ---------- Tehtäväkohtainen tila ----------
+  function currentLevel() { return E.getLevel(area(), state.level); }
 
-    const switcher = document.createElement('div');
-    switcher.className = 'btn-row';
-    const prevBtn = document.createElement('button');
-    prevBtn.type = 'button';
-    prevBtn.className = 'btn btn-quiet btn-sm';
-    prevBtn.textContent = 'Edellinen';
-    prevBtn.addEventListener('click', () => { initConnections(state.nrIndex - 1); L.rerender(); });
-    const nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'btn btn-quiet btn-sm';
-    nextBtn.textContent = 'Seuraava tehtävä';
-    nextBtn.addEventListener('click', () => { initConnections(state.nrIndex + 1); L.rerender(); });
-    switcher.append(prevBtn, nextBtn);
-    topRow.appendChild(switcher);
-    card.appendChild(topRow);
+  function initItem() {
+    const lv = currentLevel();
+    const it = lv.items[state.index];
+    const s = { id: it.id, type: it.type, showHint: false, answered: false, correct: false, focusNext: false };
+    if (it.type === 'groups') {
+      const all = [];
+      it.groups.forEach((g, gi) => g.words.forEach((w) => all.push({ word: w, groupIndex: gi })));
+      s.words = shuffle(all);
+      s.solved = [];
+      s.selected = [];
+      s.mistakes = 0;
+      s.feedback = '';
+      s.hint = '';
+      s.revealed = false;
+      s.locked = false;
+    } else if (it.type === 'order') {
+      let sh = shuffle(it.items);
+      let guard = 0;
+      while (sh.every((x, i) => x.id === it.items[i].id) && guard++ < 10) sh = shuffle(it.items);
+      if (sh.every((x, i) => x.id === it.items[i].id)) sh = sh.slice().reverse();
+      s.order = sh;
+      s.checked = null;
+      s.revealed = false;
+      s.tries = 0;
+    } else {
+      s.choice = null;
+    }
+    // jos tehtävään on jo vastattu aiemmin (jatkettaessa), näytetään se valmiina
+    const prev = E.getAnswers(area(), lv.level)[it.id];
+    if (prev && prev.done) {
+      s.answered = true;
+      s.correct = Boolean(prev.correct);
+      s.previouslyDone = true;
+      if (it.type === 'groups') { s.solved = [0, 1, 2, 3]; s.revealed = !prev.correct; s.feedback = prev.correct ? 'Ratkaistu 4/4.' : 'Ratkaisu näytetty aiemmin.'; }
+      if (it.type === 'order') { s.order = it.items.slice(); s.checked = { correct: prev.correct ? it.items.length : 0, total: it.items.length }; }
+      if (it.type !== 'groups' && it.type !== 'order') s.choice = prev.correct ? it.correctIndex : -1;
+    }
+    state.item = s;
+  }
 
-    // Ratkaistut ryhmät
-    if (state.nrSolved.length > 0) {
-      const solvedList = document.createElement('div');
-      solvedList.className = 'connections-solved-list';
-      state.nrSolved.forEach((gi) => {
-        const g = puzzle.groups[gi];
-        const band = document.createElement('div');
-        band.className = 'connections-solved-band band-' + gi;
-        band.innerHTML =
-          '<div class="connections-band-title">' + g.title + '</div>' +
-          '<div class="connections-band-words">' + g.words.join(' · ') + '</div>';
+  function finishItem(correct, detail) {
+    const s = state.item;
+    if (s.answered) return;
+    s.answered = true;
+    s.correct = Boolean(correct);
+    s.focusNext = true;
+    const lv = currentLevel();
+    E.recordAnswer(area(), lv.level, s.id, s.correct, detail);
+    E.setIndex(area(), lv.level, state.index);
+  }
+
+  // ---------- Tehtävänäkymä ----------
+  function renderLevel(body) {
+    const a = area();
+    const lv = currentLevel();
+    if (!lv) { state.screen = 'picker'; return renderPicker(body); }
+    if (state.index >= lv.items.length) state.index = lv.items.length - 1;
+    if (!state.item || state.item.id !== lv.items[state.index].id) initItem();
+    const it = lv.items[state.index];
+    const total = lv.items.length;
+
+    const card = el('section', 'card lvl-play');
+    const top = el('div', 'lvl-play-top');
+    const back = button('btn btn-quiet btn-sm', '← Tasovalikkoon', toPicker, 'lvl-back');
+    top.appendChild(back);
+    top.appendChild(el('div', 'lvl-play-title', '<span class="kicker">' + esc(E.AREAS[a].label) + ' · Taso ' + lv.level + '</span><h2>' + esc(lv.title) + '</h2>'));
+    card.appendChild(top);
+
+    const pct = Math.round(((state.index + (state.item.answered ? 1 : 0)) / total) * 100);
+    const prog = el('div', 'lvl-progress');
+    prog.innerHTML = '<div class="lvl-progress-label" id="lvl-progress-label">Tehtävä ' + (state.index + 1) + '/' + total + '</div>' +
+      '<div class="lvl-progress-track" role="progressbar" aria-labelledby="lvl-progress-label" aria-valuemin="1" aria-valuemax="' + total + '" aria-valuenow="' + (state.index + 1) + '"><div class="lvl-progress-fill" style="width:' + pct + '%"></div></div>';
+    card.appendChild(prog);
+
+    if (state.index === 0 && lv.intro && !state.item.answered) card.appendChild(el('p', 'lvl-intro', esc(lv.intro)));
+
+    if (it.type === 'groups') renderGroups(card, it);
+    else if (it.type === 'order') renderOrder(card, it);
+    else renderChoice(card, it);
+
+    body.appendChild(card);
+    document.body.classList.toggle('lvl-has-sticky', state.item.answered);
+    if (state.item.answered) showSticky(lv);
+    else removeSticky();
+  }
+
+  function hintBlock(text, id) {
+    const hb = el('div', 'notice notice-warm');
+    if (id) hb.id = id;
+    hb.textContent = 'Vihje: ' + text;
+    return hb;
+  }
+
+  // --- Monivalinta (sananlaskut, arvoitukset, logiikka) ---
+  function renderChoice(card, it) {
+    const s = state.item;
+    const head = el('div', 'lvl-question');
+    head.innerHTML = '<span class="kicker">' + esc(it.type === 'logic' ? (it.title || 'Logiikka') : it.kind) + '</span>' +
+      (it.type === 'logic' && it.title ? '' : '') +
+      '<h3 class="lvl-prompt">' + esc(it.prompt) + '</h3>';
+    card.appendChild(head);
+
+    const list = el('div', 'option-list');
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', 'Vastausvaihtoehdot');
+    it.options.forEach((opt, idx) => {
+      const b = button('option-btn lvl-option');
+      b.dataset.optionIndex = String(idx);
+      b.innerHTML = '<span class="lvl-option-letter" aria-hidden="true">' + 'ABCD'.charAt(idx) + '</span><span>' + esc(opt) + '</span>';
+      if (s.answered) {
+        b.disabled = true;
+        if (idx === it.correctIndex) { b.classList.add('is-correct'); b.setAttribute('aria-label', opt + ' (oikea vastaus)'); }
+        else if (idx === s.choice) { b.classList.add('is-wrong'); b.setAttribute('aria-label', opt + ' (valitsemasi, väärin)'); }
+      }
+      b.addEventListener('click', () => {
+        if (s.answered) return;
+        s.choice = idx;
+        const ok = idx === it.correctIndex;
+        finishItem(ok);
+        L.Storage.recordResult(E.AREAS[area()].resultKey, {
+          title: (it.kind || 'Kysymys') + ': taso ' + state.level + ', tehtävä ' + (state.index + 1),
+          summary: ok ? 'Oikein (1/1)' : 'Tarkistettu (0/1)', score: ok ? 1 : 0, maxScore: 1
+        });
+        announce(ok ? 'Oikein.' : 'Väärä vastaus.');
+        L.rerender();
+      });
+      list.appendChild(b);
+    });
+    card.appendChild(list);
+
+    if (s.showHint && !s.answered && it.hint) card.appendChild(hintBlock(it.hint, 'proverb-hint'));
+    if (s.answered) {
+      const ok = s.correct;
+      const fb = el('div', 'notice lvl-explain ' + (ok ? 'notice-accent' : ''));
+      fb.id = 'proverb-feedback';
+      fb.setAttribute('role', 'status');
+      fb.innerHTML = '<strong>' + (ok ? 'Oikein. ' : (s.choice === -1 ? 'Aiemmin ohitettu tai väärin. ' : 'Ei aivan. ') + 'Oikea vastaus: "' + esc(it.options[it.correctIndex]) + '". ') + '</strong>' + esc(it.explanation || '');
+      card.appendChild(fb);
+    } else if (!s.showHint && it.hint) {
+      const row = el('div', 'btn-row');
+      row.appendChild(button('btn btn-quiet', 'Näytä vihje', () => { s.showHint = true; L.rerender(); }, 'lvl-hint-btn'));
+      card.appendChild(row);
+    }
+  }
+
+  // --- Järjestys ---
+  function renderOrder(card, it) {
+    const s = state.item;
+    card.appendChild(el('div', 'lvl-question', '<span class="kicker">Järjestä</span><h3 class="lvl-prompt">' + esc(it.title) + '</h3><p class="muted">' + esc(it.instruction) + '</p>'));
+    const locked = s.answered;
+    const list = el('ol', 'order-list');
+    list.id = 'order-list';
+    s.order.forEach((item, idx) => {
+      const li = el('li', 'order-item');
+      const isRight = s.checked && it.items[idx] && it.items[idx].id === item.id;
+      if (s.checked) li.classList.add(isRight ? 'is-correct-pos' : 'is-wrong-pos');
+      li.appendChild(el('span', 'order-item-num', (idx + 1) + '.'));
+      li.appendChild(el('span', 'order-item-label', esc(item.label) + (s.checked && item.note ? ' <span class="muted">(' + esc(item.note) + ')</span>' : '')));
+      const ctrls = el('div', 'order-item-controls');
+      const up = button('btn btn-secondary lvl-move', '↑', () => move(idx, -1));
+      up.setAttribute('aria-label', 'Siirrä ' + item.label + ' ylös');
+      up.disabled = idx === 0 || locked;
+      const down = button('btn btn-secondary lvl-move', '↓', () => move(idx, 1));
+      down.setAttribute('aria-label', 'Siirrä ' + item.label + ' alas');
+      down.disabled = idx === s.order.length - 1 || locked;
+      if (!locked) {
+        // säilytä vanhat tekstit saavutettavuuden lisäksi
+        up.title = 'Ylös'; down.title = 'Alas';
+      }
+      ctrls.append(up, down);
+      li.appendChild(ctrls);
+      list.appendChild(li);
+    });
+    card.appendChild(list);
+
+    if (s.showHint && !s.answered && it.hint) card.appendChild(hintBlock(it.hint));
+
+    if (s.checked && !s.answered) {
+      const fb = el('div', 'notice');
+      fb.id = 'order-feedback';
+      fb.setAttribute('role', 'status');
+      fb.textContent = 'Ratkaistu ' + s.checked.correct + '/' + s.checked.total + ' — oikealla paikalla ' + s.checked.correct + '/' + s.checked.total + '. Voit vielä siirtää kohtia ja tarkistaa uudelleen, tai katsoa oikean järjestyksen.';
+      card.appendChild(fb);
+    }
+    if (s.answered) {
+      const fb = el('div', 'notice lvl-explain ' + (s.correct ? 'notice-accent' : ''));
+      fb.id = 'order-feedback';
+      fb.setAttribute('role', 'status');
+      const head = s.revealed ? 'Oikea järjestys näytetty. ' : (s.correct ? 'Oikein, kaikki oikeassa järjestyksessä. ' : 'Järjestys ei ollut vielä oikein. ');
+      fb.innerHTML = '<strong>' + head + '</strong>' + esc(it.explanation || ('Oikea järjestys: ' + it.items.map((x) => x.label).join(', ') + '.'));
+      card.appendChild(fb);
+    }
+
+    if (!s.answered) {
+      const actions = el('div', 'btn-row lvl-actions');
+      actions.appendChild(button('btn btn-primary', 'Tarkista järjestys', () => {
+        let correct = 0;
+        s.order.forEach((item, idx) => { if (it.items[idx].id === item.id) correct += 1; });
+        s.tries += 1;
+        s.checked = { correct, total: it.items.length };
+        if (correct === it.items.length) {
+          finishItem(true);
+          L.Storage.recordResult('jarjestys', { title: it.title + ' (taso ' + state.level + ')', summary: 'Ratkaistu ' + correct + '/' + it.items.length, score: correct, maxScore: it.items.length });
+        }
+        announce('Oikealla paikalla ' + correct + '/' + it.items.length + '.');
+        L.rerender();
+      }, 'order-check-btn'));
+      if (it.hint && !s.showHint) actions.appendChild(button('btn btn-quiet', 'Näytä vihje', () => { s.showHint = true; L.rerender(); }, 'lvl-hint-btn'));
+      if (s.checked) {
+        actions.appendChild(button('btn btn-secondary', 'Näytä oikea järjestys ja jatka', () => {
+          const correct = s.checked.correct;
+          s.order = it.items.slice();
+          s.revealed = true;
+          s.checked = { correct, total: it.items.length };
+          finishItem(false);
+          L.Storage.recordResult('jarjestys', { title: it.title + ' (taso ' + state.level + ')', summary: 'Ratkaistu ' + correct + '/' + it.items.length, score: correct, maxScore: it.items.length });
+          L.rerender();
+        }, 'order-reveal-btn'));
+      }
+      card.appendChild(actions);
+    }
+  }
+
+  function move(idx, dir) {
+    const s = state.item;
+    const j = idx + dir;
+    if (j < 0 || j >= s.order.length) return;
+    [s.order[idx], s.order[j]] = [s.order[j], s.order[idx]];
+    s.checked = null;
+    L.rerender();
+    const items = document.querySelectorAll('#order-list .order-item');
+    const target = items[j] && items[j].querySelectorAll('.lvl-move')[dir < 0 ? 0 : 1];
+    if (target && !target.disabled) target.focus();
+    else if (items[j]) { const other = items[j].querySelector('.lvl-move:not(:disabled)'); if (other) other.focus(); }
+  }
+
+  // --- Neljän ryhmät ---
+  const MAX_MISTAKES = 4;
+  function renderGroups(card, it) {
+    const s = state.item;
+    card.appendChild(el('div', 'lvl-question', '<span class="kicker">Neljän ryhmät</span><h3 class="lvl-prompt">' + esc(it.title) + '</h3>' +
+      '<p class="muted small-text">Valitse neljä sanaa, joilla on yhteinen tekijä, ja paina Lähetä. Vääriä arvauksia jäljellä: ' + Math.max(0, MAX_MISTAKES - s.mistakes) + '/' + MAX_MISTAKES + '.</p>'));
+
+    if (s.solved.length) {
+      const solvedList = el('div', 'connections-solved-list');
+      s.solved.forEach((gi) => {
+        const g = it.groups[gi];
+        const band = el('div', 'connections-solved-band band-' + (typeof g.taso === 'number' ? Math.max(0, Math.min(3, g.taso)) : gi));
+        band.innerHTML = '<div class="connections-band-title">' + esc(g.title) + '</div><div class="connections-band-words">' + g.words.map(esc).join(' · ') + '</div>' +
+          (s.answered && g.explain ? '<div class="connections-band-explain">' + esc(g.explain) + '</div>' : '');
         solvedList.appendChild(band);
       });
       card.appendChild(solvedList);
     }
 
-    // Jäljellä olevat sanat
-    const remaining = state.nrWords.filter((w) => !state.nrSolved.includes(w.groupIndex));
-    if (remaining.length > 0) {
-      const grid = document.createElement('div');
-      grid.className = 'connections-grid';
+    const remaining = s.words.filter((w) => !s.solved.includes(w.groupIndex));
+    if (remaining.length && !s.locked) {
+      const grid = el('div', 'connections-grid lvl-groups-grid');
       grid.id = 'connections-grid';
-
-      remaining.forEach((item) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const isSel = state.nrSelected.includes(item.word);
-        btn.className = 'word-tile' + (isSel ? ' selected' : '');
-        btn.setAttribute('aria-pressed', String(isSel));
-        btn.dataset.word = item.word;
-        btn.textContent = item.word;
-        btn.addEventListener('click', () => {
-          if (state.nrSelected.includes(item.word)) {
-            state.nrSelected = state.nrSelected.filter((w) => w !== item.word);
-          } else if (state.nrSelected.length < 4) {
-            state.nrSelected = state.nrSelected.concat(item.word);
-          }
-          state.nrFeedback = '';
+      grid.setAttribute('role', 'group');
+      grid.setAttribute('aria-label', 'Sanaruudukko');
+      remaining.forEach((w) => {
+        const b = button('word-tile lvl-word');
+        const sel = s.selected.includes(w.word);
+        if (sel) b.classList.add('selected');
+        b.setAttribute('aria-pressed', String(sel));
+        b.dataset.word = w.word;
+        b.textContent = w.word;
+        const len = w.word.length;
+        b.dataset.len = len >= 14 ? 'xl' : len >= 10 ? 'l' : 'm';
+        b.addEventListener('click', () => {
+          if (s.selected.includes(w.word)) s.selected = s.selected.filter((x) => x !== w.word);
+          else if (s.selected.length < 4) s.selected = s.selected.concat(w.word);
+          s.feedback = '';
           L.rerender();
+          const again = document.querySelector('[data-word="' + CSS.escape(w.word) + '"]');
+          if (again) again.focus({ preventScroll: true });
         });
-        grid.appendChild(btn);
+        grid.appendChild(b);
       });
       card.appendChild(grid);
     }
 
-    if (state.nrFeedback) {
-      const fb = document.createElement('div');
-      fb.className = 'notice ' + (state.nrSolved.length === 4 ? 'notice-accent' : '');
+    if (s.feedback) {
+      const fb = el('div', 'notice' + (s.answered && s.correct ? ' notice-accent' : ''));
       fb.id = 'connections-feedback';
-      fb.textContent = state.nrFeedback;
+      fb.setAttribute('role', 'status');
+      fb.textContent = s.feedback;
       card.appendChild(fb);
     }
-
-    if (state.nrHint) {
-      const hb = document.createElement('div');
-      hb.className = 'notice notice-warm';
+    if (s.hint && !s.answered) {
+      const hb = el('div', 'notice notice-warm');
       hb.id = 'connections-hint';
-      hb.textContent = 'Vihje: ' + state.nrHint;
+      hb.textContent = 'Vihje: ' + s.hint;
       card.appendChild(hb);
     }
+    if (s.answered) {
+      const ex = it.groups.filter((g) => g.explain);
+      if (ex.length && s.solved.length < 4) { /* selitteet näkyvät kaistoissa */ }
+      const fb = el('div', 'notice lvl-explain ' + (s.correct ? 'notice-accent' : ''));
+      fb.setAttribute('role', 'status');
+      fb.innerHTML = '<strong>' + (s.correct ? 'Hienoa, kaikki ryhmät löytyivät. ' : 'Ratkaisu: ') + '</strong>' +
+        it.groups.map((g) => esc(g.title) + ': ' + g.words.map(esc).join(', ') + (g.explain ? ' — ' + esc(g.explain) : '')).join('<br>');
+      card.appendChild(fb);
+    }
 
-    const actions = document.createElement('div');
-    actions.className = 'btn-row';
-
-    if (remaining.length > 0) {
-      const checkBtn = document.createElement('button');
-      checkBtn.type = 'button';
-      checkBtn.id = 'connections-check';
-      checkBtn.className = 'btn btn-primary';
-      checkBtn.textContent = 'Tarkista valinta (' + state.nrSelected.length + '/4)';
-      checkBtn.disabled = state.nrSelected.length !== 4;
-      checkBtn.addEventListener('click', () => {
-        state.nrAttempts += 1;
-        const selectedObjs = state.nrWords.filter((w) => state.nrSelected.includes(w.word));
-        const counts = {};
-        selectedObjs.forEach((o) => { counts[o.groupIndex] = (counts[o.groupIndex] || 0) + 1; });
-        const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-        const topGroup = Number(entries[0][0]);
-        const topCount = entries[0][1];
-
-        if (topCount === 4) {
-          state.nrSolved.push(topGroup);
-          state.nrSelected = [];
-          state.nrHint = '';
-          const solvedCount = state.nrSolved.length;
-          if (solvedCount === 4) {
-            state.nrFeedback = 'Ratkaistu 4/4 (' + state.nrAttempts + ' yritystä).';
-            if (!state.nrRecorded) {
-              state.nrRecorded = true;
-              L.Storage.recordResult('neljan_ryhmat', {
-                title: 'Neljän ryhmät: ' + puzzle.title,
-                summary: 'Ratkaistu 4/4 (' + state.nrAttempts + ' yritystä)',
-                score: 4,
-                maxScore: 4
-              });
-            }
-          } else {
-            state.nrFeedback = 'Ryhmä löytyi: ' + puzzle.groups[topGroup].title + '. Ratkaistu ' + solvedCount + '/4.';
+    if (!s.answered) {
+      const actions = el('div', 'btn-row lvl-actions lvl-groups-actions');
+      if (!s.locked) {
+        const send = button('btn btn-primary', 'Lähetä (' + s.selected.length + '/4)', () => submitGroups(it), 'connections-check');
+        send.disabled = s.selected.length !== 4;
+        const shuffleBtn = button('btn btn-secondary', 'Sekoita', () => { s.words = shuffle(s.words); L.rerender(); }, 'connections-shuffle');
+        const clear = button('btn btn-secondary', 'Poista valinnat', () => { s.selected = []; s.feedback = ''; L.rerender(); }, 'connections-clear');
+        clear.disabled = !s.selected.length;
+        actions.append(send, shuffleBtn, clear);
+        actions.appendChild(button('btn btn-quiet', 'Näytä vihje', () => {
+          const gi = [0, 1, 2, 3].find((g) => !s.solved.includes(g));
+          if (gi !== undefined) {
+            const g = it.groups[gi];
+            s.hint = 'Yksi ryhmistä on "' + g.title + '" (esimerkiksi sana ' + g.words[0] + ').';
           }
-        } else if (topCount === 3) {
-          state.nrFeedback = 'Yksi sana on väärä.';
-        } else {
-          state.nrFeedback = 'Ei muodosta ryhmää.';
-        }
-        L.rerender();
-      });
-
-      const clearSelBtn = document.createElement('button');
-      clearSelBtn.type = 'button';
-      clearSelBtn.className = 'btn btn-secondary';
-      clearSelBtn.textContent = 'Poista valinnat';
-      clearSelBtn.disabled = state.nrSelected.length === 0;
-      clearSelBtn.addEventListener('click', () => {
-        state.nrSelected = [];
-        state.nrFeedback = '';
-        L.rerender();
-      });
-
-      const hintBtn = document.createElement('button');
-      hintBtn.type = 'button';
-      hintBtn.id = 'connections-hint-btn';
-      hintBtn.className = 'btn btn-quiet';
-      hintBtn.textContent = 'Vihje';
-      hintBtn.addEventListener('click', () => {
-        const unsolvedGroup = [0, 1, 2, 3].find((gi) => !state.nrSolved.includes(gi));
-        if (unsolvedGroup !== undefined) {
-          const g = puzzle.groups[unsolvedGroup];
-          state.nrHint = 'Yksi ryhmistä on "' + g.title + '" (esimerkiksi sana ' + g.words[0] + ').';
           L.rerender();
-        }
-      });
-
-      const revealBtn = document.createElement('button');
-      revealBtn.type = 'button';
-      revealBtn.className = 'btn btn-quiet';
-      revealBtn.textContent = 'Näytä ratkaisu';
-      revealBtn.addEventListener('click', () => {
-        const solvedBefore = state.nrSolved.length;
-        state.nrSolved = [0, 1, 2, 3];
-        state.nrSelected = [];
-        state.nrRevealed = true;
-        state.nrFeedback = 'Ratkaisu näytetty. Ratkaistu itse ' + solvedBefore + '/4.';
-        if (!state.nrRecorded) {
-          state.nrRecorded = true;
-          L.Storage.recordResult('neljan_ryhmat', {
-            title: 'Neljän ryhmät: ' + puzzle.title,
-            summary: 'Ratkaistu ' + solvedBefore + '/4',
-            score: solvedBefore,
-            maxScore: 4
-          });
-        }
-        L.rerender();
-      });
-
-      actions.append(checkBtn, clearSelBtn, hintBtn, revealBtn);
-    } else {
-      const againBtn = document.createElement('button');
-      againBtn.type = 'button';
-      againBtn.className = 'btn btn-primary';
-      againBtn.textContent = 'Seuraava tehtävä';
-      againBtn.addEventListener('click', () => {
-        initConnections(state.nrIndex + 1);
-        L.rerender();
-      });
-      actions.appendChild(againBtn);
-    }
-
-    card.appendChild(actions);
-    container.appendChild(card);
-  }
-
-  function renderProverbs(container) {
-    const items = L.Data.PROVERBS_RIDDLES;
-    const item = items[state.saIndex];
-    const card = document.createElement('div');
-    card.className = 'card';
-
-    const topRow = document.createElement('div');
-    topRow.className = 'view-header-row';
-    topRow.innerHTML =
-      '<div><span class="kicker">' + item.kind + ' · ' + (state.saIndex + 1) + '/' + items.length + '</span>' +
-      '<h2>' + item.prompt + '</h2></div>';
-    card.appendChild(topRow);
-
-    const optList = document.createElement('div');
-    optList.className = 'option-list';
-    item.options.forEach((opt, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'option-btn';
-      btn.dataset.optionIndex = String(idx);
-      if (state.saAnswered !== null) {
-        btn.disabled = true;
-        if (idx === item.correctIndex) btn.classList.add('is-correct');
-        else if (idx === state.saAnswered) btn.classList.add('is-wrong');
+        }, 'connections-hint-btn'));
       }
-      btn.textContent = opt;
-      btn.addEventListener('click', () => {
-        if (state.saAnswered !== null) return;
-        state.saAnswered = idx;
-        state.saSessionTotal += 1;
-        const ok = idx === item.correctIndex;
-        if (ok) state.saSessionRight += 1;
-        L.Storage.recordResult('sananlaskut', {
-          title: item.kind + ' (' + (state.saIndex + 1) + '/' + items.length + ')',
-          summary: ok ? 'Oikein (1/1)' : 'Tarkistettu (0/1)',
-          score: ok ? 1 : 0,
-          maxScore: 1
-        });
-        L.rerender();
-      });
-      optList.appendChild(btn);
-    });
-    card.appendChild(optList);
-
-    if (state.saShowHint && state.saAnswered === null) {
-      const hb = document.createElement('div');
-      hb.className = 'notice notice-warm';
-      hb.id = 'proverb-hint';
-      hb.textContent = 'Vihje: ' + item.hint;
-      card.appendChild(hb);
+      if (s.locked || s.mistakes > 0) {
+        actions.appendChild(button('btn btn-quiet', 'Näytä ratkaisu', () => revealGroups(it), 'connections-reveal'));
+      }
+      card.appendChild(actions);
     }
-
-    if (state.saAnswered !== null) {
-      const ok = state.saAnswered === item.correctIndex;
-      const fb = document.createElement('div');
-      fb.className = 'notice ' + (ok ? 'notice-accent' : '');
-      fb.id = 'proverb-feedback';
-      fb.textContent = (ok ? 'Oikein. ' : 'Oikea vastaus: "' + item.options[item.correctIndex] + '". ') + item.explanation;
-      card.appendChild(fb);
-    }
-
-    const actions = document.createElement('div');
-    actions.className = 'btn-row';
-    if (state.saAnswered === null) {
-      const hintBtn = document.createElement('button');
-      hintBtn.type = 'button';
-      hintBtn.className = 'btn btn-quiet';
-      hintBtn.textContent = 'Vihje';
-      hintBtn.addEventListener('click', () => {
-        state.saShowHint = true;
-        L.rerender();
-      });
-      actions.appendChild(hintBtn);
-    }
-
-    const prevBtn = document.createElement('button');
-    prevBtn.type = 'button';
-    prevBtn.className = 'btn btn-secondary';
-    prevBtn.textContent = 'Edellinen';
-    prevBtn.addEventListener('click', () => {
-      state.saIndex = (state.saIndex - 1 + items.length) % items.length;
-      state.saAnswered = null;
-      state.saShowHint = false;
-      L.rerender();
-    });
-
-    const nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'btn btn-primary';
-    nextBtn.textContent = 'Seuraava kysymys';
-    nextBtn.addEventListener('click', () => {
-      state.saIndex = (state.saIndex + 1) % items.length;
-      state.saAnswered = null;
-      state.saShowHint = false;
-      L.rerender();
-    });
-
-    actions.append(prevBtn, nextBtn);
-    if (state.saSessionTotal > 0) {
-      const summary = document.createElement('span');
-      summary.className = 'muted small-text';
-      summary.textContent = 'Tässä tuokiossa: ' + state.saSessionRight + '/' + state.saSessionTotal;
-      actions.appendChild(summary);
-    }
-    card.appendChild(actions);
-    container.appendChild(card);
   }
 
-  function renderOrder(container) {
-    const puzzles = L.Data.ORDER_PUZZLES;
-    const puzzle = puzzles[state.jlIndex];
-    const card = document.createElement('div');
-    card.className = 'card';
-
-    const topRow = document.createElement('div');
-    topRow.className = 'view-header-row';
-    topRow.innerHTML =
-      '<div><span class="kicker">Järjestys ja logiikka · ' + (state.jlIndex + 1) + '/' + puzzles.length + '</span>' +
-      '<h2>' + puzzle.title + '</h2>' +
-      '<p class="muted small-text">' + puzzle.instruction + '</p></div>';
-
-    const navBtns = document.createElement('div');
-    navBtns.className = 'btn-row';
-    const prevBtn = document.createElement('button');
-    prevBtn.type = 'button';
-    prevBtn.className = 'btn btn-quiet btn-sm';
-    prevBtn.textContent = 'Edellinen';
-    prevBtn.addEventListener('click', () => { initOrderPuzzle(state.jlIndex - 1); L.rerender(); });
-    const nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'btn btn-quiet btn-sm';
-    nextBtn.textContent = 'Seuraava tehtävä';
-    nextBtn.addEventListener('click', () => { initOrderPuzzle(state.jlIndex + 1); L.rerender(); });
-    navBtns.append(prevBtn, nextBtn);
-    topRow.appendChild(navBtns);
-    card.appendChild(topRow);
-
-    const list = document.createElement('ol');
-    list.className = 'order-list';
-    list.id = 'order-list';
-
-    state.jlOrder.forEach((item, idx) => {
-      const li = document.createElement('li');
-      const isRight = state.jlChecked && puzzle.items[idx].id === item.id;
-      li.className = 'order-item' + (isRight ? ' is-correct-pos' : '');
-
-      const num = document.createElement('span');
-      num.className = 'order-item-num';
-      num.textContent = (idx + 1) + '.';
-
-      const lbl = document.createElement('span');
-      lbl.className = 'order-item-label';
-      lbl.textContent = item.label + (state.jlChecked ? ' (' + item.note + ')' : '');
-
-      const ctrls = document.createElement('div');
-      ctrls.className = 'order-item-controls';
-
-      const upBtn = document.createElement('button');
-      upBtn.type = 'button';
-      upBtn.className = 'btn btn-secondary btn-sm';
-      upBtn.textContent = 'Ylös';
-      upBtn.setAttribute('aria-label', 'Siirrä ' + item.label + ' ylös');
-      upBtn.disabled = idx === 0;
-      upBtn.addEventListener('click', () => {
-        const tmp = state.jlOrder[idx - 1];
-        state.jlOrder[idx - 1] = state.jlOrder[idx];
-        state.jlOrder[idx] = tmp;
-        state.jlChecked = null;
-        L.rerender();
-      });
-
-      const downBtn = document.createElement('button');
-      downBtn.type = 'button';
-      downBtn.className = 'btn btn-secondary btn-sm';
-      downBtn.textContent = 'Alas';
-      downBtn.setAttribute('aria-label', 'Siirrä ' + item.label + ' alas');
-      downBtn.disabled = idx === state.jlOrder.length - 1;
-      downBtn.addEventListener('click', () => {
-        const tmp = state.jlOrder[idx + 1];
-        state.jlOrder[idx + 1] = state.jlOrder[idx];
-        state.jlOrder[idx] = tmp;
-        state.jlChecked = null;
-        L.rerender();
-      });
-
-      ctrls.append(upBtn, downBtn);
-      li.append(num, lbl, ctrls);
-      list.appendChild(li);
-    });
-    card.appendChild(list);
-
-    if (state.jlShowHint) {
-      const hb = document.createElement('div');
-      hb.className = 'notice notice-warm';
-      hb.textContent = 'Vihje: ' + puzzle.hint;
-      card.appendChild(hb);
+  function submitGroups(it) {
+    const s = state.item;
+    const sel = s.words.filter((w) => s.selected.includes(w.word));
+    const counts = {};
+    sel.forEach((o) => { counts[o.groupIndex] = (counts[o.groupIndex] || 0) + 1; });
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const topGroup = Number(entries[0][0]);
+    const topCount = entries[0][1];
+    if (topCount === 4) {
+      s.solved.push(topGroup);
+      s.selected = [];
+      s.hint = '';
+      if (s.solved.length === 4) {
+        s.feedback = 'Ratkaistu 4/4 (' + s.mistakes + ' väärää arvausta).';
+        finishItem(true, { mistakes: s.mistakes });
+        L.Storage.recordResult('neljan_ryhmat', { title: 'Neljän ryhmät: ' + it.title + ' (taso ' + state.level + ')', summary: 'Ratkaistu 4/4 (' + s.mistakes + ' väärää arvausta)', score: 4, maxScore: 4 });
+      } else {
+        s.feedback = 'Ryhmä löytyi: ' + it.groups[topGroup].title + '. Ratkaistu ' + s.solved.length + '/4.';
+      }
+    } else {
+      s.mistakes += 1;
+      const left = MAX_MISTAKES - s.mistakes;
+      const base = topCount === 3 ? 'Yksi sana on väärä. ' : 'Ei muodosta ryhmää. ';
+      if (left <= 0) {
+        s.locked = true;
+        s.selected = [];
+        s.feedback = base + 'Arvaukset loppuivat tällä kertaa. Ei hätää — voit katsoa ratkaisun ja jatkaa seuraavaan tehtävään.';
+      } else {
+        s.feedback = base + 'Vääriä arvauksia jäljellä: ' + left + '.';
+      }
     }
+    announce(s.feedback);
+    L.rerender();
+  }
 
-    if (state.jlChecked !== null) {
-      const fb = document.createElement('div');
-      fb.className = 'notice ' + (state.jlChecked.correct === state.jlChecked.total ? 'notice-accent' : '');
-      fb.id = 'order-feedback';
-      fb.textContent = 'Ratkaistu ' + state.jlChecked.correct + '/' + state.jlChecked.total + '.';
-      card.appendChild(fb);
+  function revealGroups(it) {
+    const s = state.item;
+    const before = s.solved.length;
+    s.solved = [0, 1, 2, 3];
+    s.selected = [];
+    s.revealed = true;
+    s.feedback = 'Ratkaisu näytetty. Löysit itse ' + before + '/4 ryhmää.';
+    finishItem(false, { mistakes: s.mistakes, solvedBefore: before });
+    L.Storage.recordResult('neljan_ryhmat', { title: 'Neljän ryhmät: ' + it.title + ' (taso ' + state.level + ')', summary: 'Ratkaistu ' + before + '/4', score: before, maxScore: 4 });
+    L.rerender();
+  }
+
+  // --- Irrallinen Seuraava-painike ---
+  function removeSticky() {
+    const old = document.getElementById('lvl-next-bar');
+    if (old) old.remove();
+    document.body.classList.remove('lvl-has-sticky');
+  }
+
+  function goNext() {
+    const lv = currentLevel();
+    if (!lv) return;
+    if (state.index + 1 < lv.items.length) {
+      state.index += 1;
+      E.setIndex(area(), lv.level, state.index);
+      state.item = null;
+      removeSticky();
+      L.rerender();
+      window.scrollTo({ top: 0 });
+      const h = document.querySelector('.lvl-play h2');
+      if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+    } else {
+      state.summary = E.completeLevel(area(), lv.level);
+      state.screen = 'summary';
+      state.item = null;
+      removeSticky();
+      L.rerender();
+      window.scrollTo({ top: 0 });
     }
+  }
 
-    const actions = document.createElement('div');
-    actions.className = 'btn-row';
+  function showSticky(lv) {
+    removeSticky();
+    document.body.classList.add('lvl-has-sticky');
+    const last = state.index + 1 >= lv.items.length;
+    const bar = el('div', 'lvl-next-bar');
+    bar.id = 'lvl-next-bar';
+    const b = button('btn btn-primary lvl-next-btn', last ? 'Näytä yhteenveto →' : 'Seuraava tehtävä →', goNext, 'lvl-next-btn');
+    b.setAttribute('aria-label', (last ? 'Näytä tason yhteenveto' : 'Seuraava tehtävä') + ' (Enter)');
+    bar.appendChild(b);
+    document.body.appendChild(bar);
+    if (state.item && state.item.focusNext) {
+      state.item.focusNext = false;
+      setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (_) { b.focus(); } }, 0);
+    }
+  }
 
-    const checkBtn = document.createElement('button');
-    checkBtn.type = 'button';
-    checkBtn.id = 'order-check-btn';
-    checkBtn.className = 'btn btn-primary';
-    checkBtn.textContent = 'Tarkista järjestys';
-    checkBtn.addEventListener('click', () => {
-      let correct = 0;
-      state.jlOrder.forEach((item, idx) => {
-        if (puzzle.items[idx].id === item.id) correct += 1;
-      });
-      state.jlChecked = { correct, total: puzzle.items.length };
-      L.Storage.recordResult('jarjestys', {
-        title: puzzle.title,
-        summary: 'Ratkaistu ' + correct + '/' + puzzle.items.length,
-        score: correct,
-        maxScore: puzzle.items.length
-      });
-      L.rerender();
-    });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    const bar = document.getElementById('lvl-next-bar');
+    if (!bar || state.screen !== 'level') return;
+    const t = e.target;
+    const tag = t && t.tagName;
+    const onNext = t && t.id === 'lvl-next-btn';
+    if (!onNext && (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')) return;
+    e.preventDefault();
+    goNext();
+  });
 
-    const hintBtn = document.createElement('button');
-    hintBtn.type = 'button';
-    hintBtn.className = 'btn btn-quiet';
-    hintBtn.textContent = 'Vihje';
-    hintBtn.addEventListener('click', () => {
-      state.jlShowHint = true;
-      L.rerender();
-    });
-
-    const showOrderBtn = document.createElement('button');
-    showOrderBtn.type = 'button';
-    showOrderBtn.className = 'btn btn-quiet';
-    showOrderBtn.textContent = 'Näytä oikea järjestys';
-    showOrderBtn.addEventListener('click', () => {
-      state.jlOrder = puzzle.items.slice();
-      state.jlChecked = { correct: puzzle.items.length, total: puzzle.items.length };
-      L.rerender();
-    });
-
-    actions.append(checkBtn, hintBtn, showOrderBtn);
-    card.appendChild(actions);
-    container.appendChild(card);
+  // ---------- Yhteenveto ----------
+  function renderSummary(body) {
+    const a = area();
+    const lv = currentLevel();
+    const sum = state.summary || { correct: 0, total: lv ? lv.items.length : 0, stars: 0 };
+    const card = el('section', 'card lvl-summary');
+    card.id = 'lvl-summary';
+    const nxt = E.nextLevelNumber(a, state.level);
+    card.innerHTML =
+      '<span class="kicker">' + esc(E.AREAS[a].label) + '</span>' +
+      '<h2>Taso ' + state.level + ' suoritettu</h2>' +
+      '<p class="lvl-summary-title">' + esc(lv ? lv.title : '') + '</p>' +
+      '<p class="lvl-summary-score" id="lvl-summary-score">Oikein ' + sum.correct + '/' + sum.total + ' <span class="lvl-stars" aria-label="' + sum.stars + ' tähteä kolmesta">' + starsText(sum.stars) + '</span></p>' +
+      (sum.seconds != null && sum.seconds >= 5 ? '<p class="muted small-text">Aikaa kului noin ' + fmtTime(sum.seconds) + '.</p>' : '') +
+      '<p class="muted">' + (sum.correct === sum.total ? 'Kaikki oikein — hienoa päättelyä!' : 'Hyvä suoritus. Voit halutessasi kokeilla tasoa uudelleen.') + '</p>';
+    const row = el('div', 'btn-row lvl-summary-actions');
+    if (nxt) row.appendChild(button('btn btn-primary lvl-summary-next', 'Seuraava taso →', () => openLevel(nxt, false), 'lvl-summary-next'));
+    row.appendChild(button('btn btn-secondary', 'Uudelleen', () => openLevel(state.level, true), 'lvl-retry'));
+    row.appendChild(button('btn btn-secondary', 'Tasovalikkoon', toPicker, 'lvl-to-picker'));
+    card.appendChild(row);
+    body.appendChild(card);
+    const f = card.querySelector('#lvl-summary-next') || card.querySelector('#lvl-to-picker');
+    if (f) setTimeout(() => f.focus({ preventScroll: true }), 0);
   }
 
   L.Views.paattely = function renderPaattely(root, params) {
-    if (params && params.tab) {
+    if (params && params.tab && E.TAB_TO_AREA[params.tab]) {
+      if (params.tab !== state.tab) { state.screen = 'picker'; state.item = null; }
       state.tab = params.tab;
     }
-    if (params && typeof params.puzzleIndex === 'number') {
-      if (state.tab === 'neljan_ryhmat') initConnections(params.puzzleIndex);
-      if (state.tab === 'jarjestys') initOrderPuzzle(params.puzzleIndex);
+    if (params && typeof params.level === 'number') {
+      state.level = params.level;
+      state.screen = 'level';
     }
-
     root.innerHTML = '';
+    removeSticky();
 
-    const header = document.createElement('div');
-    header.className = 'view-header';
+    const header = el('div', 'view-header');
     header.innerHTML =
       '<span class="kicker">Päättely ja sanat</span>' +
       '<h1>Sanapulmia ja logiikkaa</h1>' +
-      '<p class="view-lead">Kolme rauhallista tehtävämuotoa ilman aikarajaa. Voit pyytää vihjeen milloin tahansa.</p>';
+      '<p class="view-lead">Kolme tehtävämuotoa, jokaisessa tasoja rauhallisesti vaikeutuen. Ei aikarajaa, ja vihjeen saa halutessaan.</p>';
     root.appendChild(header);
 
-    const tabs = document.createElement('div');
-    tabs.className = 'subtabs';
+    const tabs = el('div', 'subtabs');
     tabs.setAttribute('role', 'tablist');
-    [
-      { id: 'neljan_ryhmat', label: 'Neljän ryhmät' },
-      { id: 'sananlaskut', label: 'Sananlaskut ja arvoitukset' },
-      { id: 'jarjestys', label: 'Järjestys ja logiikka' }
-    ].forEach((t) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'subtab' + (state.tab === t.id ? ' active' : '');
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', String(state.tab === t.id));
-      b.dataset.subtab = t.id;
-      b.textContent = t.label;
-      b.addEventListener('click', () => {
+    TABS.forEach((t) => {
+      const b = button('subtab' + (state.tab === t.id ? ' active' : ''), t.label, () => {
+        if (state.tab !== t.id) { state.screen = 'picker'; state.item = null; }
         state.tab = t.id;
         L.rerender();
       });
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(state.tab === t.id));
+      b.dataset.subtab = t.id;
       tabs.appendChild(b);
     });
     root.appendChild(tabs);
 
-    const body = document.createElement('div');
-    if (state.tab === 'neljan_ryhmat') renderConnections(body);
-    else if (state.tab === 'sananlaskut') renderProverbs(body);
-    else renderOrder(body);
+    const body = el('div', 'lvl-body');
+    if (state.screen === 'level') renderLevel(body);
+    else if (state.screen === 'summary') renderSummary(body);
+    else renderPicker(body);
     root.appendChild(body);
+    const gw = root.querySelector('.lvl-groups-grid');
+    if (gw) fitWords(gw);
+  };
+
+  // Testejä ja muita näkymiä varten
+  L.PaattelyNav = {
+    openLevel: (tab, level) => { state.tab = tab; openLevel(level, false); },
+    showPicker: (tab) => { if (tab) state.tab = tab; toPicker(); },
+    state
   };
 })();

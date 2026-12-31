@@ -112,6 +112,7 @@
     optInCard.innerHTML =
       '<h2>Tulosten tallennus (valinnainen)</h2>' +
       '<p class="muted small-text">Tuloksia ei tallenneta oletuksena, jotta harjoittelu pysyy paineettomana. Valitse alta aiheet, joista haluat seurata omaa tekemistäsi Tulokset &amp; tilastot -sivulla.</p>' +
+      '<p class="muted small-text" id="settings-progress-note">Sanapulmien tasojen eteneminen (aloitetut ja suoritetut tasot) tallentuu aina laitteellesi, myös silloin kun tulosten tallennus on pois päältä, jotta voit jatkaa siitä mihin jäit.</p>' +
       '<p class="muted small-text">Huomaa: itse tallentamasi sisällöt (luonnoskirjan piirrokset, uutismuistiinpanot, muistelut ja yhteydenpitomuistio) tallentuvat aina, kun painat Tallenna-painiketta.</p>';
 
     const resList = document.createElement('div');
