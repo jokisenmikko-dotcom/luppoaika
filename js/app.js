@@ -47,6 +47,18 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  // v0.6: pelaajan vaihto päivittää näkymän (esim. tasojen suoritusmerkit) ja puuvalikon.
+  document.addEventListener('luppoaika-pelaaja', () => {
+    const keep = currentParams;
+    // Kesken olevan tason näkymä luetaan uuden pelaajan etenemisestä.
+    if (currentRoute === 'paattely' && L.PaattelyNav && L.PaattelyNav.state.screen === 'level') {
+      // Palataan tasovalikkoon, ettei edellisen pelaajan taso kirjaudu uudelle pelaajalle.
+      L.PaattelyNav.showPicker();
+    }
+    renderCurrent();
+    currentParams = keep;
+  });
+
   L.rerender = function rerender() {
     currentParams = {};
     renderCurrent();

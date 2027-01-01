@@ -147,8 +147,11 @@
       return { saved: false };
     }
     const list = getResults();
+    const pl = L.Players && L.Players.active ? L.Players.active() : null;
     const entry = {
       id: makeId('res'),
+      playerId: pl ? pl.id : undefined,
+      playerName: pl ? pl.name : undefined,
       topicKey,
       title: title || '',
       summary: summary || 'Valmis',
@@ -288,8 +291,12 @@
   // Tasojen eteneminen (v0.3). Tallennetaan aina, myös kun tulosten tallennus on pois päältä.
   const PROGRESS_KEY = 'luppoaika_progress';
   function getProgress() {
-    const p = safeParse(localStorage.getItem(PROGRESS_KEY), null);
+    const p = safeParse(localStorage.getItem(progressKey()), null);
     return p && typeof p === 'object' && p.areas && typeof p.areas === 'object' ? p : { version: 1, areas: {} };
+  }
+  // v0.6: pelaajakohtainen eteneminen
+  function progressKey() {
+    return L.Players && L.Players.activeProgressKey ? L.Players.activeProgressKey() : PROGRESS_KEY;
   }
   function mergeProgress(incoming) {
     if (!incoming || typeof incoming !== 'object' || !incoming.areas) return getProgress();
@@ -310,7 +317,7 @@
         cur.areas[area][k] = merged;
       });
     });
-    safeSet(PROGRESS_KEY, cur);
+    safeSet(progressKey(), cur);
     return cur;
   }
 

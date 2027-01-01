@@ -103,16 +103,21 @@
   }
 
   // ---- Eteneminen (progress) — tallennetaan aina, riippumatta tulosten tallennuksesta ----
+  // v0.6: eteneminen on pelaajakohtainen; oletuspelaaja käyttää vanhaa avainta luppoaika_progress.
+  function progressKey() {
+    return L.Players && L.Players.activeProgressKey ? L.Players.activeProgressKey() : PROGRESS_KEY;
+  }
+
   function readProgress() {
     try {
-      const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null');
+      const raw = JSON.parse(localStorage.getItem(progressKey()) || 'null');
       if (raw && typeof raw === 'object' && raw.areas && typeof raw.areas === 'object') return raw;
     } catch (_) {}
     return { version: 1, areas: {} };
   }
 
   function writeProgress(p) {
-    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); return true; } catch (_) { return false; }
+    try { localStorage.setItem(progressKey(), JSON.stringify(p)); return true; } catch (_) { return false; }
   }
 
   function levelRec(p, area, level, create) {
