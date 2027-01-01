@@ -13,6 +13,10 @@
     { id: 'sattuma', label: 'Sattumakortti ja muistelu', icon: '🃏' },
     { id: 'linkit', label: 'Linkit', icon: '🔗' }
   ];
+  const APPS = [
+    { id: 'tietotuokio', label: 'Tietotuokio', icon: '❓' },
+    { id: 'jumppatuokio', label: 'Jumppatuokio', icon: '🤸' }
+  ];
   const TOOLS = [
     { id: 'tilastot', label: 'Tulokset ja tilastot', icon: '📊' },
     { id: 'asetukset', label: 'Asetukset', icon: '⚙️' }
@@ -23,7 +27,7 @@
     { tab: 'jarjestys', area: 'jarjestys', label: 'Järjestys ja logiikka' }
   ];
   const ROUTE_LABEL = { home: 'Etusivu' };
-  MODULES.concat(TOOLS).forEach((m) => { ROUTE_LABEL[m.id] = m.label; });
+  MODULES.concat(APPS, TOOLS).forEach((m) => { ROUTE_LABEL[m.id] = m.label; });
 
   function readUi() {
     try { return JSON.parse(localStorage.getItem(UI_KEY) || '{}') || {}; } catch (_) { return {}; }
@@ -54,11 +58,16 @@
         if (st.screen === 'level' || st.screen === 'summary') l.level = st.level;
       }
     }
+    if (isAppRoute(route) && L.Upotus) {
+      const s = L.Upotus.state();
+      if (s.app === route) { l.screen = s.view; l.tab = s.laji || null; }
+    }
     return l;
   }
 
+  function isAppRoute(r) { return r === 'tietotuokio' || r === 'jumppatuokio'; }
   function isGameLocation(l) {
-    return (l.route === 'paattely' && l.screen === 'level') || l.route === 'piirtely' || l.route === 'sattuma';
+    return isAppRoute(l.route) || (l.route === 'paattely' && l.screen === 'level') || l.route === 'piirtely' || l.route === 'sattuma';
   }
 
   // ---------- Puu ----------
@@ -164,6 +173,23 @@
           ul.appendChild(nodeButton({ depth: 2, icon: m.icon, html: esc(m.label), nav: m.id, current: loc.route === m.id, data: { key: m.id } }));
         }
       });
+      APPS.forEach((m) => {
+        const def = L.Upotus ? L.Upotus.APPS[m.id] : null;
+        const kids = def ? def.children : [];
+        const aOpen = expanded('app:' + m.id, false);
+        const an = nodeButton({ depth: 2, icon: m.icon, html: esc(m.label), key: kids.length ? 'app:' + m.id : null, expanded: aOpen,
+          nav: m.id, current: loc.route === m.id, data: { key: m.id } });
+        ul.appendChild(an);
+        if (kids.length && aOpen) {
+          const kul = document.createElement('ul');
+          kul.setAttribute('role', 'group');
+          kids.forEach((c) => {
+            kul.appendChild(nodeButton({ depth: 3, html: esc(c.label),
+              data: { key: 'appchild:' + m.id + ':' + c.id, app: m.id, apphash: c.hash } }));
+          });
+          an.appendChild(kul);
+        }
+      });
       mods.appendChild(ul);
     }
     TOOLS.forEach((m) => {
@@ -190,6 +216,11 @@
     if (d.toggle && !d.nav && !d.level && !d.tab) {
       setExpanded(d.toggle, b.getAttribute('aria-expanded') !== 'true');
       renderTree();
+      return;
+    }
+    if (d.app && d.apphash) {
+      closeDrawer(false);
+      L.Upotus.open(d.app, d.apphash);
       return;
     }
     if (d.level) {
@@ -329,7 +360,10 @@
         parts.push({ label: 'Päättely ja sanat', go: a ? () => L.PaattelyNav.showPicker(loc.tab) : null });
         if (a) parts.push({ label: a.label, go: loc.level ? () => L.PaattelyNav.showPicker(a.tab) : null });
         if (loc.level) parts.push({ label: 'Taso ' + loc.level });
-      } else parts.push({ label: ROUTE_LABEL[loc.route] || '' });
+      } else {
+        parts.push({ label: ROUTE_LABEL[loc.route] || '' });
+        if (isAppRoute(loc.route) && loc.tab) parts.push({ label: loc.tab });
+      }
     }
     bc.innerHTML = '';
     const ol = document.createElement('ol');
@@ -396,11 +430,16 @@
       const k = document.querySelector('#view-root .prompt-card .kicker');
       if (k) prog = k.textContent;
     }
+    if (isAppRoute(loc.route)) {
+      const names = { alku: '', asetukset: 'Asetukset', peli: 'Peli käynnissä', loppu: 'Tulos' };
+      if (loc.tab) title += ' · ' + loc.tab;
+      prog = names[loc.screen] || '';
+    }
     if (t) t.textContent = title;
     if (p) p.textContent = prog;
     if (h) {
       const hb = findHintButton();
-      h.hidden = !hb;
+      h.hidden = !hb || isAppRoute(loc.route);
     }
   }
 
@@ -545,6 +584,7 @@
       document.body.dataset.route = route;
       document.body.classList.toggle('play-fit', game);
       document.body.classList.toggle('level-screen', route === 'paattely' && loc.screen === 'level');
+      document.body.classList.toggle('app-embedded', isAppRoute(route));
       if (route === 'paattely' && loc.tab && ui.expanded['area:' + loc.tab] == null) ui.expanded['area:' + loc.tab] = true;
       renderTree();
       renderBreadcrumb();
@@ -561,6 +601,12 @@
       syncInert();
     },
     refreshTree: renderTree,
+    refreshUpotus() {
+      if (!isAppRoute(loc.route)) return;
+      loc = currentLocation(loc.route);
+      renderBreadcrumb();
+      updateStrip();
+    },
     isFullscreen: () => fsActive,
     enterFullscreen,
     exitFullscreen

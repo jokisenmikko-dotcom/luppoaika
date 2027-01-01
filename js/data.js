@@ -47,7 +47,9 @@
     { key: 'piirtely', label: 'Piirtely', group: 'piirtely', desc: 'Tallennetut luonnoshetket' },
     { key: 'uutiset', label: 'Uutiset ja muistiinpanot', group: 'uutiset', desc: 'Uutiskoosteet ja seuraavan päivän muistelut' },
     { key: 'keskustelu', label: 'Keskustelu ja ihmiset', group: 'keskustelu', desc: 'Keskusteluaiheiden ja muistion käyttö' },
-    { key: 'sattuma', label: 'Sattumakortti ja muistelu', group: 'sattuma', desc: 'Tallennetut lyhyet muistelut' }
+    { key: 'sattuma', label: 'Sattumakortti ja muistelu', group: 'sattuma', desc: 'Tallennetut lyhyet muistelut' },
+    { key: 'tietotuokio', label: 'Tietotuokio', group: 'tietotuokio', desc: 'Tietovisojen tulokset (myös erillisessä Tietotuokiossa pelatut)' },
+    { key: 'jumppatuokio', label: 'Jumppatuokio', group: 'jumppatuokio', desc: 'Aivojumpan tulokset lajeittain (myös erillisessä Jumppatuokiossa pelatut)' }
   ];
 
   const CONNECTIONS_PUZZLES = [
