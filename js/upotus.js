@@ -45,12 +45,14 @@
       const t = typeof ts === 'number' ? ts : Date.parse(ts);
       if (!isFinite(t)) return;
       const nimi = r.nimi || 'Vieras';
+      const pelaajaNimi = typeof r.nimi === 'string' ? r.nimi.trim() : '';
       const id = 'ext-' + app + '-' + t + '-' + (laji || '') + '-' + nimi + '-' + r.pisteet;
       const lajiNimi = laji ? (LAJI_NIMET[laji] || laji) : '';
       out.push({
         id,
         topicKey: app,
         external: true,
+        playerName: pelaajaNimi,
         title: APPS[app].label + (lajiNimi ? ': ' + lajiNimi : '') + ' · ' + nimi,
         summary: (typeof r.oikein === 'number' && typeof max === 'number' ? 'Oikein ' + r.oikein + '/' + max + ', ' : '') +
           (typeof r.pisteet === 'number' ? r.pisteet + ' p' : '') + (r.harjoitus ? ' (harjoittelu)' : ''),
@@ -110,6 +112,7 @@
     f.id = 'upotus-frame';
     f.title = APPS[app].label;
     f.setAttribute('allow', 'fullscreen');
+    if (L.Players) L.Players.syncEmbeddedNames();
     f.src = frameSrc(app, hash);
     wrap.appendChild(f);
     root.appendChild(wrap);
@@ -118,6 +121,13 @@
     appView = '';
     appLaji = '';
     bar.querySelector('#upotus-reload').addEventListener('click', () => { f.src = frameSrc(app, ''); current.hash = ''; });
+    if (!render.bound) {
+      render.bound = true;
+      document.addEventListener('luppoaika-pelaaja', () => {
+        // Pelaaja vaihtui: ladataan upotettu peli uudelleen, jotta uusi nimi on valmiina.
+        if (frame && frame.isConnected && current.app) { frame.src = frameSrc(current.app, ''); current.hash = ''; }
+      });
+    }
     bar.querySelector('#upotus-fs').addEventListener('click', () => {
       if (!L.Shell) return;
       if (L.Shell.isFullscreen()) L.Shell.exitFullscreen(); else L.Shell.enterFullscreen();
@@ -140,6 +150,8 @@
     } else if (d.tyyppi === 'tulos') {
       // Tulos tallentui sovelluksen omaan ennätyslistaan; tilastot lukevat sen sieltä.
       document.dispatchEvent(new CustomEvent('luppoaika-ulkoinen-tulos', { detail: { app: d.app } }));
+    } else if (d.tyyppi === 'nimi') {
+      if (L.Players) L.Players.adoptEmbeddedName(d.nimi);
     } else if (d.tyyppi === 'nappain' && d.nappain === 'Escape') {
       if (L.Shell && L.Shell.isFullscreen()) L.Shell.exitFullscreen();
     }
