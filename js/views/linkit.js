@@ -23,7 +23,7 @@
     header.innerHTML =
       '<span class="kicker">Linkit</span>' +
       '<h1>Muut tuokiot</h1>' +
-      '<p class="view-lead">Siirry suoraan visailujen tai kevyen aivo- ja liikejumpan pariin. Voit muokata linkkien osoitteita alla omien laitteidesi mukaan.</p>';
+      '<p class="view-lead">Tietotuokio ja Jumppatuokio löytyvät nyt Luppoajan sisältä. Alta voit avata ne tai niiden erilliset sivut. Voit muokata linkkien osoitteita alla omien laitteidesi mukaan.</p>';
     root.appendChild(header);
 
     const grid = document.createElement('div');
@@ -37,7 +37,8 @@
       '<h2>Tietotuokio</h2>' +
       '<p class="muted">Rauhallinen suomenkielinen tietovisa kotimaan, luonnon, historian ja arjen aiheista.</p>' +
       '<p class="small-text muted" style="word-break:break-all;">' + escapeHtml(links.tietotuokio) + '</p>' +
-      '<a class="btn btn-primary" id="link-tietotuokio" href="' + escapeHtml(links.tietotuokio) + '" target="_blank" rel="noopener noreferrer">Avaa Tietotuokio</a>';
+      '<button type="button" class="btn btn-primary" id="open-tietotuokio" data-open-app="tietotuokio">Avaa Tietotuokio</button>' +
+      '<p class="small-text"><a id="link-tietotuokio" href="' + escapeHtml(links.tietotuokio) + '" target="_blank" rel="noopener noreferrer">Avaa erillinen Tietotuokio-sivu</a></p>';
 
     const jumppaCard = document.createElement('article');
     jumppaCard.className = 'card';
@@ -46,9 +47,11 @@
       '<h2>Jumppatuokio</h2>' +
       '<p class="muted">Lyhyitä aivojumppa- ja hahmotusharjoituksia yhdistettynä kevyeen arjen aktiivisuuteen.</p>' +
       '<p class="small-text muted" style="word-break:break-all;">' + escapeHtml(links.jumppatuokio) + '</p>' +
-      '<a class="btn btn-primary" id="link-jumppatuokio" href="' + escapeHtml(links.jumppatuokio) + '" target="_blank" rel="noopener noreferrer">Avaa Jumppatuokio</a>';
+      '<button type="button" class="btn btn-primary" id="open-jumppatuokio" data-open-app="jumppatuokio">Avaa Jumppatuokio</button>' +
+      '<p class="small-text"><a id="link-jumppatuokio" href="' + escapeHtml(links.jumppatuokio) + '" target="_blank" rel="noopener noreferrer">Avaa erillinen Jumppatuokio-sivu</a></p>';
 
     grid.append(tietoCard, jumppaCard);
+    grid.querySelectorAll('[data-open-app]').forEach((b) => b.addEventListener('click', () => L.navigate(b.dataset.openApp)));
     root.appendChild(grid);
 
     // Osoitteiden muokkaus
