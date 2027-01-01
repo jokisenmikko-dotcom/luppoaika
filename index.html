@@ -21,6 +21,7 @@
     <nav class="breadcrumb" id="breadcrumb" aria-label="Nykyinen sijainti"></nav>
     <div class="topbar-tools header-quick-tools">
       <span class="header-date" id="header-date"></span>
+      <button type="button" class="tb-btn player-btn" id="player-btn" aria-haspopup="dialog" aria-label="Pelaaja"><span aria-hidden="true">👤</span><span class="player-btn-name">Pelaaja</span></button>
       <button type="button" class="tb-btn" id="quick-text-size" title="Vaihda tekstin kokoa" aria-label="Vaihda tekstin kokoa">Aa</button>
       <button type="button" class="tb-btn fs-toggle" id="fs-toggle" aria-label="Koko näyttö" aria-pressed="false" title="Koko näyttö" aria-label="Koko näyttö"><span aria-hidden="true">⛶</span><span class="tb-label"> Koko näyttö</span></button>
       <button type="button" class="tb-btn" data-nav="asetukset" title="Asetukset" aria-label="Asetukset"><span aria-hidden="true">⚙</span><span class="tb-label"> Asetukset</span></button>
@@ -35,7 +36,7 @@
       </div>
       <nav class="tree-nav" id="tree-nav" aria-label="Moduulit ja tasot"></nav>
       <div class="sidebar-foot">
-        <span class="sidebar-version">Luppoaika v0.5.1</span>
+        <span class="sidebar-version">Luppoaika v0.6</span>
         <button type="button" class="cat-ornament-btn" id="cat-ornament-btn" title="Toimituksen kolofoni" aria-label="Toimituksen kolofoni">
           <svg class="cat-ornament-svg" viewBox="0 0 36 22" width="32" height="20" aria-hidden="true">
             <path d="M8 18 C7 12, 10 8, 15 8 C19 8, 22 10, 24 13 C25 11, 27 10, 29 10 C31 10, 32 12, 31 15 C30 17, 27 18, 23 18 Z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
@@ -52,7 +53,7 @@
       <footer class="site-footer" role="contentinfo">
         <div class="footer-inner">
           <div class="footer-meta">
-            <span>Luppoaika v0.5.1</span>
+            <span>Luppoaika v0.6</span>
             <span class="dot-sep" aria-hidden="true">·</span>
             <span>Kaikki muistiinpanot ja luonnokset pysyvät vain omalla laitteellasi.</span>
           </div>
@@ -99,6 +100,7 @@
   <div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <script src="js/storage.js"></script>
+  <script src="js/pelaajat.js"></script>
   <script src="js/data.js"></script>
   <script src="js/levels/sananlaskut.js"></script>
   <script src="js/levels/ryhmat.js"></script>
