@@ -89,6 +89,16 @@
     ilmoita();
   }
 
+  // v0.6: nimimerkin vaihto pelin sisällä kerrotaan Luppoajalle (vain luku, ei muutoksia peliin).
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t && t.id === "nimimerkki") laheta({ tyyppi: "nimi", nimi: String(t.value || "").trim().slice(0, 12) });
+  }, true);
+  document.addEventListener("click", function (e) {
+    var siru = e.target && e.target.closest ? e.target.closest(".nimi-siru") : null;
+    if (siru) setTimeout(function () { laheta({ tyyppi: "nimi", nimi: String(siru.textContent || "").trim().slice(0, 12) }); }, 0);
+  }, true);
+
   // Esc iframe-kehyksen sisällä: välitetään Luppoajalle (koko näytöstä poistuminen)
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") laheta({ tyyppi: "nappain", nappain: "Escape" });
