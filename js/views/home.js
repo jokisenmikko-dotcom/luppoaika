@@ -252,5 +252,28 @@
       catSection.appendChild(grid);
     }
     root.appendChild(catSection);
+
+    // v0.5: Tietotuokio ja Jumppatuokio Luppoajan sisällä
+    if (L.Upotus) {
+      const appSection = document.createElement('section');
+      appSection.className = 'section-block';
+      appSection.id = 'home-apps';
+      appSection.setAttribute('aria-labelledby', 'apps-heading');
+      appSection.innerHTML = '<div class="section-heading-row"><h2 id="apps-heading">Tietovisa ja aivojumppa</h2></div>';
+      const ag = document.createElement('div');
+      ag.className = 'grid-2';
+      [['tietotuokio', 'Tietotuokio', 'Rauhallinen suomenkielinen tietovisa kotimaan, luonnon, historian ja arjen aiheista.'],
+       ['jumppatuokio', 'Jumppatuokio', 'Lyhyitä aivojumppa- ja hahmotusharjoituksia yhdistettynä kevyeen arjen aktiivisuuteen.']].forEach(([id, title, desc]) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'category-card';
+        card.dataset.topic = id;
+        card.innerHTML = '<div><h3>' + title + '</h3><p class="muted small-text">' + desc + '</p></div><span class="category-card-link">Avaa ' + title + ' →</span>';
+        card.addEventListener('click', () => L.navigate(id));
+        ag.appendChild(card);
+      });
+      appSection.appendChild(ag);
+      root.appendChild(appSection);
+    }
   };
 })();

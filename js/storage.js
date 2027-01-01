@@ -32,7 +32,9 @@
       piirtely: false,
       uutiset: false,
       keskustelu: false,
-      sattuma: false
+      sattuma: false,
+      tietotuokio: false,
+      jumppatuokio: false
     },
     textSize: 'normal', // 'normal' | 'large' | 'xlarge'
     highContrast: false,
