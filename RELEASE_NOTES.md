@@ -1,5 +1,20 @@
 # Luppoaika — Julkaisutiedot
 
+## v0.5.1 (2027-01-01)
+
+### Lisäykset
+- Jos uusi versio on valmis kesken pelaamisen, piirtämisen tai kirjoittamisen, näkyviin tulee pieni painike "Uusi versio – päivitä".
+- Testit tarkistavat, että offline-tiedosto sw.js on virheetön, että kaikki tiedostot tallentuvat välimuistiin ja että upotetut sovellukset ovat ajan tasalla.
+
+### Muutokset
+- Etusivulla Luppoaika lataa uuden version automaattisesti yhden kerran.
+- Uusi versio tallentaa tiedostot suoraan verkosta, ja selain tarkistaa päivitystiedoston ohittaen välimuistin.
+- Päivitys poistaa vain Luppoajan omat vanhat välimuistit; erillisten Tietotuokio- ja muiden sovellusten välimuistit säilyvät.
+
+### Korjaukset
+- Korjattu puuttuva pilkku tiedostosta sw.js. Virheen vuoksi v0.5 ei asentunut, vaan selain näytti edelleen välimuistissa ollutta v0.4:ää.
+- tools/sync_apps.py korjaa nyt välimuistilistan pilkut ja tarkistaa tiedoston sw.js ennen tallentamista.
+
 ## v0.5 (2027-01-01)
 
 ### Lisäykset
@@ -34,19 +49,3 @@
 ### Korjaukset
 - Poistettu pelaamisen aikainen turha ruudun vieritystarve kaikista Päättely ja sanat-, Piirtely- ja Sattumakortti-näkymistä.
 - Päivitetty offline-välimuisti (sw.js) sisältämään uusi sovelluskehys (shell.js).
-
-## v0.3 (2026-12-31)
-
-### Lisäykset
-- Neljän ryhmät, Sananlaskut ja arvoitukset sekä Järjestys ja logiikka: kussakin 20 vaativuudeltaan kasvavaa tasoa.
-- Sananlaskut ja arvoitukset: 200 tehtävää, joiden sananlaskut ja arvoitukset on tarkistettu suomalaisista lähteistä.
-- Neljän ryhmät: 60 tehtävää. Järjestys ja logiikka: 100 tehtävää.
-- Tasovalikko, joka näyttää vaikeustason, etenemisen ja tähdet; eteneminen tallentuu laitteelle ja sisältyy varmuuskopioon.
-- Suuri Seuraava-painike, joka pysyy ruudun alareunassa puhelimella, tabletilla ja läppärillä ja toimii myös Enter-näppäimellä.
-
-### Muutokset
-- Päättely ja sanat -osion aiempien yksittäisten tehtäväsarjojen tilalle tulivat tasot; kaikki tasot ovat avoinna.
-- Merkitystehtävien vääriä vastausvaihtoehtoja vaativammilla tasoilla on muutettu uskottavammiksi.
-
-### Korjaukset
-- Ei korjauksia.

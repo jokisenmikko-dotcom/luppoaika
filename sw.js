@@ -1,4 +1,4 @@
-const CACHE_NAME = 'luppoaika-v0.5';
+const CACHE_NAME = 'luppoaika-v0.5.1';
 const ASSETS = [
   './',
   './index.html',
@@ -22,7 +22,7 @@ const ASSETS = [
   './js/views/tilastot.js',
   './js/upotus.js',
   './js/shell.js',
-  './js/app.js'
+  './js/app.js',
   // APPS-BEGIN (tools/sync_apps.py päivittää)
   './apps/jumppatuokio/css/tyyli.css',
   './apps/jumppatuokio/index.html',
@@ -57,14 +57,17 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      // Vain Luppoajan vanhat välimuistit; samassa osoitteessa on myös muita sovelluksia.
+      Promise.all(keys.filter((k) => k.startsWith('luppoaika-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -72,6 +75,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.match(event.request))
+      .then((cached) => cached || fetch(event.request))
   );
 });

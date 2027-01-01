@@ -1602,3 +1602,23 @@ body.fs-mode .upotus-frame { border: 0; border-radius: 0; }
   .upotus-title { display: none; }
   body.app-embedded .main-container { padding: 0.2rem; }
 }
+
+/* Luppoaika v0.5.1: päivitysilmoitus ei keskeytä peliä */
+.update-available {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  max-width: calc(100vw - 24px);
+  min-height: 48px;
+  padding: 0.5rem 1.1rem;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #274c48;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
