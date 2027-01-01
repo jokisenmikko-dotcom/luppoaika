@@ -1,5 +1,23 @@
 # Luppoaika — Julkaisutiedot
 
+## v0.6 (2027-01-01)
+
+### Lisäykset
+- Pelaajat: Luppoajassa voi olla yksi tai useampi pelaaja samaan tapaan kuin Tietotuokiossa. Yläpalkissa näkyy nykyinen pelaaja (👤 ja nimi), ja sitä napauttamalla aukeaa Pelaajat-ikkuna.
+- Pelaajat-ikkunassa pelaajan voi valita nimipainikkeesta (pikavalinta), lisätä uuden pelaajan, nimetä uudelleen tai poistaa. Poisto varmistetaan ensin.
+- Jokaisella pelaajalla on oma eteneminen sanapulmien tasoissa (aloitetut ja suoritetut tasot).
+- Tulokset ja tilastot: uusi Pelaaja-suodatin ja pelaajan nimi jokaisella tulosrivillä. Myös Tietotuokion ja Jumppatuokion tulokset näkyvät sen pelaajan kohdalla, jonka nimellä ne on pelattu.
+- Kun Luppoajassa valitaan pelaaja, sama nimi on valmiina Tietotuokion ja Jumppatuokion nimimerkkikentässä, joten nimeä ei tarvitse kirjoittaa uudelleen. Jos nimimerkkiä vaihdetaan pelin sisällä, Luppoajan pelaaja vaihtuu vastaavasti.
+
+### Muutokset
+- Nimeä ei tarvitse antaa: pelaaminen onnistuu heti nimellä Pelaaja. Ensimmäinen annettu nimi annetaan tälle pelaajalle, joten aiempi eteneminen säilyy.
+- Tulosten tallennus on edelleen oletuksena pois päältä kaikissa aiheissa.
+- Puhelimella yläpalkin murupolku piilotetaan, jotta pelaajapainike mahtuu mukaan myös suurella tekstillä.
+- Jos Tietotuokiossa tai Jumppatuokiossa on jo käytetty nimimerkki, se otetaan ensimmäisen pelaajan nimeksi.
+
+### Korjaukset
+- Ei korjauksia.
+
 ## v0.5.1 (2027-01-01)
 
 ### Lisäykset

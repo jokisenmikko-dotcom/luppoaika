@@ -5,7 +5,8 @@
   const state = {
     period: 'day', // 'day' | 'week' | 'month'
     metric: 'count', // 'count' | 'rate'
-    topicFilter: 'all'
+    topicFilter: 'all',
+    playerFilter: 'all' // v0.6: 'all' | playerId | 'ext:<nimi>'
   };
 
   function escapeHtml(str) {
@@ -143,10 +144,28 @@
   L.Views.tilastot = function renderTilastot(root) {
     const settings = L.Storage.getSettings();
     const optedInCount = Object.values(settings.saveResults).filter(Boolean).length;
+    const P = L.Players;
     const allResults = L.Upotus ? L.Upotus.allResults() : L.Storage.getResults();
+    // v0.6: pelaajakohtainen suodatus
+    const playerKeyOf = (r) => {
+      if (!P) return 'all';
+      const id = P.resultPlayerId(r);
+      if (id) return id;
+      return 'ext:' + (r.playerName || 'Vieras');
+    };
+    const playerOptions = [];
+    if (P) {
+      P.list().forEach((p) => playerOptions.push({ key: p.id, label: p.name }));
+      allResults.forEach((r) => {
+        const k = playerKeyOf(r);
+        if (!playerOptions.some((o) => o.key === k)) playerOptions.push({ key: k, label: P.resultPlayerName(r) });
+      });
+      if (state.playerFilter !== 'all' && !playerOptions.some((o) => o.key === state.playerFilter)) state.playerFilter = 'all';
+    }
+    const byPlayer = state.playerFilter === 'all' ? allResults : allResults.filter((r) => playerKeyOf(r) === state.playerFilter);
     const filtered = state.topicFilter === 'all'
-      ? allResults
-      : allResults.filter((r) => r.topicKey === state.topicFilter);
+      ? byPlayer
+      : byPlayer.filter((r) => r.topicKey === state.topicFilter);
 
     root.innerHTML = '';
 
@@ -193,7 +212,7 @@
       const grid = document.createElement('div');
       grid.className = 'stats-module-grid';
       L.Data.RESULT_TOPICS.forEach((tp) => {
-        const items = allResults.filter((x) => x.topicKey === tp.key);
+        const items = byPlayer.filter((x) => x.topicKey === tp.key);
         if (!items.length && !settings.saveResults[tp.key]) return;
         const sc = items.filter((x) => typeof x.score === 'number' && typeof x.maxScore === 'number' && x.maxScore > 0);
         const best = sc.length ? Math.max(...sc.map((x) => x.score / x.maxScore)) : null;
@@ -276,6 +295,23 @@
     });
     topicWrap.appendChild(topicSel);
 
+    // v0.6: pelaajasuodatin
+    if (P) {
+      const plWrap = document.createElement('div');
+      plWrap.className = 'field';
+      plWrap.innerHTML = '<label for="stats-player-select">Pelaaja</label>';
+      const plSel = document.createElement('select');
+      plSel.id = 'stats-player-select';
+      plSel.innerHTML = '<option value="all"' + (state.playerFilter === 'all' ? ' selected' : '') + '>Kaikki pelaajat</option>' +
+        playerOptions.map((o) => '<option value="' + escapeHtml(o.key) + '"' + (state.playerFilter === o.key ? ' selected' : '') + '>' + escapeHtml(o.label) + '</option>').join('');
+      plSel.addEventListener('change', () => {
+        state.playerFilter = plSel.value;
+        L.rerender();
+      });
+      plWrap.appendChild(plSel);
+      controls.appendChild(plWrap);
+    }
+
     controls.append(periodGroup, metricWrap, topicWrap);
     chartCard.appendChild(controls);
 
@@ -304,7 +340,7 @@
         row.innerHTML =
           '<div class="result-row-main">' +
           '<div><strong>' + escapeHtml(r.title || topicLabel(r.topicKey)) + '</strong></div>' +
-          '<div class="result-meta">' + escapeHtml(topicLabel(r.topicKey)) + ' · ' + L.Storage.formatDateTimeFi(r.timestamp) + '</div>' +
+          '<div class="result-meta">' + (L.Players ? '<span class="result-player">👤 ' + escapeHtml(L.Players.resultPlayerName(r)) + '</span> · ' : '') + escapeHtml(topicLabel(r.topicKey)) + ' · ' + L.Storage.formatDateTimeFi(r.timestamp) + '</div>' +
           '</div>' +
           '<span class="result-badge">' + escapeHtml(r.summary) + '</span>' +
           '<button type="button" class="btn btn-danger-quiet btn-sm" data-delete-result="' + r.id + '">Poista</button>';
