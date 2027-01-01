@@ -1,10 +1,11 @@
-const CACHE_NAME = 'luppoaika-v0.5.1';
+const CACHE_NAME = 'luppoaika-v0.6';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/styles.css',
   './js/storage.js',
+  './js/pelaajat.js',
   './js/data.js',
   './js/levels/sananlaskut.js',
   './js/levels/ryhmat.js',
