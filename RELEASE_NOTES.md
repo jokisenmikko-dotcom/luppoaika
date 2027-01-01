@@ -1,5 +1,23 @@
 # Luppoaika — Julkaisutiedot
 
+## v0.5 (2027-01-01)
+
+### Lisäykset
+- Tietotuokio ja Jumppatuokio ovat nyt Luppoajan sisällä omina moduuleinaan: ne löytyvät vasemmasta puuvalikosta, puhelimen ☰-valikosta, etusivulta ja Linkit-sivulta ja pelataan Luppoajan näkymässä.
+- Puuvalikossa Tietotuokion alta voi avata aiheen (avaa Tietotuokion asetukset ja korostaa aiheen) ja Jumppatuokion alta lajin, joka aloittaa kyseisen lajin suoraan.
+- Koko näytön tila (⛶) toimii myös Tietotuokiossa ja Jumppatuokiossa, samoin Esc, puhelimen takaisin-ele ja asetus "Aloita aina koko näytössä".
+- Tulokset ja tilastot näyttää Tietotuokion ja Jumppatuokion tulokset muiden moduulien rinnalla: moduulikohtaiset määrät, paras tulosprosentti, viimeisin tulos ja rivit tuloslistassa. Mukaan tulevat myös erillisissä sovelluksissa pelatut aiemmat tulokset.
+- Synkronointiskripti tools/sync_apps.py, joka kopioi Tietotuokion ja Jumppatuokion nykyiset versiot Luppoajan sisälle (ohje: docs/UPOTETUT_SOVELLUKSET.md).
+
+### Muutokset
+- Tietotuokion ja Jumppatuokion pelinäkymät on sovitettu Luppoajan ruutuun: päällekkäinen otsikkokenttä on piilotettu, välit ovat tiiviimmät ja pitkät kysymykset pienentävät näkymää hieman, joten pelatessa ei tarvitse vierittää (1366×768, 1280×800, 820×1180, 1180×820, 390×844, 360×740). Pelilogiikka on ennallaan.
+- Linkit-sivun pääpainikkeet avaavat Tietotuokion ja Jumppatuokion Luppoajan sisällä; erilliset sivut ovat yhä saatavilla pienestä linkistä.
+- Tietotuokion ja Jumppatuokion tulokset näkyvät tilastoissa vain, jos niiden tulosten tallennus on sallittu Asetuksissa (oletuksena pois päältä, kuten muissakin aiheissa).
+- Offline-välimuisti (sw.js) sisältää upotetut sovellukset. Upotetut kopiot eivät rekisteröi omaa service workeria.
+
+### Korjaukset
+- Ei korjauksia.
+
 ## v0.4 (2026-12-31)
 
 ### Lisäykset
@@ -32,37 +50,3 @@
 
 ### Korjaukset
 - Ei korjauksia.
-
-## v0.2 (2026-12-22)
-
-### Lisäykset
-- Asetuksiin Oman sisällön vienti: Vie laitteen kansioon (Chrome, Edge, Brave) ja Lataa ZIP-pakettina (kaikki laitteet).
-- Viennissä piirrokset PNG-kuvina, uutismuistiinpanot, muistelut, yhteydenpitomuistio ja tulokset luettavina tiedostoina, täysi JSON-varmuuskopio ja LUE-MINUT.txt.
-- Tuo varmuuskopio (.json): sisällön siirto laitteelta toiselle, uudet merkinnät lisätään poistamatta mitään.
-
-### Muutokset
-- Asetuksissa näkyy, paljonko sisältöä on tallennettuna.
-
-### Korjaukset
-- Ei korjauksia.
-
-## v0.1 (2026-12-22)
-
-### Lisäykset
-- Ensimmäinen täysimittainen prototyyppi rauhallisella viikonloppuliite-ulkoasulla ja suomenkielisellä sisällöllä.
-- Etusivu: Päivän 3 ehdotusta (päivämääräpohjainen + vaihdettava) ja vapaa selaus aiheittain.
-- Päättely ja sanat: Neljän ryhmät (6 tehtävää), Sananlaskut ja arvoitukset (8 tehtävää), Järjestys ja logiikka (6 tehtävää), vihjenapit ja neutraali palaute.
-- Piirtely: Pointer Events -piirtoalue, 4 tilaa (Päivän aihe, Jatka muotoa, 20 s muistipiirros, Toisen käden haaste), valinnainen 2 min ajastin ja Luonnoskirja (PNG).
-- Uutiset ja muistiinpanot: katselumuistiinpanot, 3 pääasiaa + 1 yllättävä + 1 kysymys sekä seuraavan päivän muisteluvertailu.
-- Keskustelu ja ihmiset: 4 teemapakkaa jatkokysymysvinkkeineen sekä yhteydenpitomuistio.
-- Sattumakortti ja muistelu: 30 korttia, Vaihda kortti -nappi ja paikallinen muisteluarkisto.
-- Linkit: Tietotuokio ja Jumppatuokio muokattavilla osoitteilla.
-- Asetukset: aktiiviset aiheet, tekstin koko (Normaali / Suuri / Erittäin suuri), korkea kontrasti sekä valinnainen tulosten tallennus (oletuksena pois päältä kaikissa aiheissa).
-- Tulokset & tilastot: graafinen SVG-tilastokaavio (Päivä / Viikko / Kuukausi, valittavat mittarit) ja tuloslista suoralla yksittäisen rivin poistolla.
-- Hillitty piilotettu toimistokissa-yllätys alatunnisteen kolofonissa ja näppäinsanalla "kissa".
-
-### Muutokset
-- Ensimmäinen julkaisu.
-
-### Korjaukset
-- Ensimmäinen julkaisu.
