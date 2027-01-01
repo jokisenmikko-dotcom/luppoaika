@@ -1,7 +1,7 @@
 (function () {
   const L = (window.Luppoaika = window.Luppoaika || {});
 
-  const ROUTES = ['home', 'paattely', 'piirtely', 'uutiset', 'keskustelu', 'sattuma', 'linkit', 'tilastot', 'asetukset'];
+  const ROUTES = ['home', 'paattely', 'piirtely', 'uutiset', 'keskustelu', 'sattuma', 'linkit', 'tilastot', 'asetukset', 'tietotuokio', 'jumppatuokio'];
   let currentRoute = 'home';
   let currentParams = {};
   let catQuoteIdx = 0;
@@ -138,14 +138,17 @@
 
     // Lue alkunäkymä hashista
     const hash = (window.location.hash || '').replace('#', '').trim();
-    currentRoute = ROUTES.includes(hash) ? hash : 'home';
+    const [h0, q0] = hash.split('/');
+    currentRoute = ROUTES.includes(h0) ? h0 : 'home';
+    if (q0 && L.Upotus) currentParams = { app: h0, hash: q0 };
     renderCurrent();
 
     window.addEventListener('hashchange', () => {
       const h = (window.location.hash || '').replace('#', '').trim();
-      if (ROUTES.includes(h) && h !== currentRoute) {
-        currentRoute = h;
-        currentParams = {};
+      const [hr, hq] = h.split('/');
+      if (ROUTES.includes(hr) && (hr !== currentRoute || hq)) {
+        currentRoute = hr;
+        currentParams = hq && L.Upotus ? { app: hr, hash: hq } : {};
         renderCurrent();
       }
     });
