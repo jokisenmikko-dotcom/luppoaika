@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fi" data-fontti="suuri">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Jumppatuokio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%231e6e5c%27/%3E%3Ctext x=%2750%25%27 y=%2756%25%27 text-anchor=%27middle%27 dominant-baseline=%27middle%27 font-size=%2736%27 fill=%27%23fff8ee%27%3E★%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/tyyli.css">
+</head>
+<body>
+  <div id="app">
+    <section id="nakyma-alku" class="nakyma" aria-label="Alku">
+      <header class="alku-paat">
+        <p class="merkki">Aivojumppa kotiin</p>
+        <h1>Jumppatuokio</h1>
+        <p class="alaotsikko">Viisi minipeliä virkeälle mielelle. Jumpataan laskuja, muistia, kieltä, logiikkaa ja hahmotusta – rauhassa, kahvikupposen ääressä.</p>
+      </header>
+
+      <label class="kentta" for="nimimerkki">Nimimerkkisi</label>
+      <input id="nimimerkki" type="text" maxlength="12" autocomplete="nickname" placeholder="Esim. Maija">
+      <div id="nimimerkit" class="nimi-sirut" aria-label="Viimeksi käytetyt nimimerkit"></div>
+
+      <fieldset class="aika-valinta">
+        <legend>Miten jumpataan?</legend>
+        <label class="aika-kortti valittu">
+          <input type="radio" name="aika-tila" value="ilman" checked>
+          <span class="aika-otsikko">Ilman aikarajaa</span>
+          <span class="aika-selite">Rauhallinen tahti. Kello ei käy, ehtii miettiä.</span>
+        </label>
+        <label class="aika-kortti">
+          <input type="radio" name="aika-tila" value="aikaraja">
+          <span class="aika-otsikko">Aikaraja</span>
+          <span class="aika-selite">Pehmeä kello tehtävää kohti. Valitse aika:</span>
+          <select id="aika-sekunnit" aria-label="Sekunnit per tehtävä" disabled>
+            <option value="15">15 sekuntia</option>
+            <option value="20" selected>20 sekuntia</option>
+            <option value="30">30 sekuntia</option>
+            <option value="45">45 sekuntia</option>
+            <option value="60">60 sekuntia</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <div class="lajit">
+        <p class="lajit-otsikko">Valitse laji</p>
+        <div class="laji-ruudukko" id="laji-ruudukko"></div>
+      </div>
+
+      <button type="button" id="nappi-asetukset" class="nappi-linkki">Asetukset</button>
+      <p class="versio-merkki" id="versio-merkki">Jumppatuokio v0.4</p>
+    </section>
+
+    <section id="nakyma-asetukset" class="nakyma piilossa" aria-label="Asetukset">
+      <h1>Asetukset</h1>
+      <p class="alaotsikko">Valinnat jäävät tähän selaimeen talteen.</p>
+
+      <fieldset>
+        <legend>Tekstin koko</legend>
+        <label class="rivi-valinta"><input type="radio" name="as-fontti" value="normaali"> <span>Normaali</span></label>
+        <label class="rivi-valinta"><input type="radio" name="as-fontti" value="suuri"> <span>Suuri</span></label>
+        <label class="rivi-valinta"><input type="radio" name="as-fontti" value="valtava"> <span>Valtava</span></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Äänet</legend>
+        <label class="rivi-valinta">
+          <input type="checkbox" id="as-aanet">
+          <span>Pehmeät merkkiäänet</span>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Aika</legend>
+        <label class="rivi-valinta">
+          <input type="radio" name="as-aika-tila" value="ilman">
+          <span>Ilman aikarajaa</span>
+        </label>
+        <label class="rivi-valinta">
+          <input type="radio" name="as-aika-tila" value="aikaraja">
+          <span>Aikaraja</span>
+        </label>
+        <label class="kentta" for="as-aika-sekunnit">Sekunnit, jos aikaraja on päällä</label>
+        <select id="as-aika-sekunnit"></select>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pelin kulku</legend>
+        <label class="rivi-valinta">
+          <input type="checkbox" id="as-endOnMiss">
+          <span>Tuokio päättyy ensimmäiseen väärään (oletuksena saa jatkaa)</span>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Nimimerkki</legend>
+        <label class="kentta" for="as-nimi">Nimimerkki</label>
+        <input id="as-nimi" type="text" maxlength="12" autocomplete="nickname">
+      </fieldset>
+
+      <fieldset>
+        <legend>Nimimerkit</legend>
+        <p class="kentta-selite">Viisi paikkaa etusivun napeille. Enintään 12 merkkiä. Tyhjä paikka on sallittu.</p>
+        <div id="as-nimet" class="nimi-paikat"></div>
+        <button type="button" id="as-nimi-lisaa" class="nappi-linkki">Lisää nimimerkki</button>
+      </fieldset>
+
+      <button type="button" id="as-tallenna" class="nappi-iso">Tallenna</button>
+      <button type="button" id="as-peru" class="nappi-linkki">Takaisin</button>
+    </section>
+
+    <section id="nakyma-peli" class="nakyma piilossa" aria-label="Peli">
+      <header class="peli-yla">
+        <p id="peli-otsikko">1 / 10</p>
+        <p id="peli-pisteet">Pisteet: 0</p>
+      </header>
+
+      <div class="eteneminen" aria-hidden="true">
+        <div id="eteneminen-taytto" class="eteneminen-taytto"></div>
+      </div>
+
+      <div id="ajastin" class="ajastin piilossa">
+        <div class="ajastin-raita" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+          <div id="ajastin-taytto"></div>
+        </div>
+        <span id="ajastin-luku">0</span>
+      </div>
+
+      <p id="laji-nauha" class="laji-nauha"></p>
+      <p id="kysymys-teksti"></p>
+      <div id="tehtava-alue"></div>
+      <div id="vastaukset" class="vastaukset"></div>
+
+      <button type="button" id="nappi-lopeta" class="nappi-linkki">Lopeta tuokio</button>
+
+      <div id="palaute" class="peite piilossa">
+        <div class="palaute-kortti">
+          <button type="button" id="palaute-nappi" class="nappi-iso">Jatka</button>
+          <p id="palaute-otsikko" class="palaute-otsikko"></p>
+          <p id="palaute-lisat"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="nakyma-loppu" class="nakyma piilossa" aria-label="Tulos">
+      <div class="loppu-toiminnot">
+        <button type="button" id="nappi-uudestaan" class="nappi-iso">Pelaa uudestaan!</button>
+        <button type="button" id="nappi-kotiin" class="nappi-linkki">Etusivulle</button>
+      </div>
+      <h1 id="loppu-otsikko">Tuokio ohi</h1>
+      <p id="loppu-taso" class="taso" data-taso="alku">Alkuverryttely</p>
+      <p id="loppu-yhteenveto" class="loppu-yhteenveto"></p>
+      <div id="loppu-mittarit" class="mittarit"></div>
+      <div id="loppu-palkit-wrap">
+        <h2 id="loppu-palkit-otsikko" class="piilossa">Lajit</h2>
+        <div id="loppu-palkit"></div>
+      </div>
+      <h2>Ennätykset tässä lajissa</h2>
+      <ol id="ennatykset" class="ennatykset"></ol>
+    </section>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/asetukset.js"></script>
+  <script src="js/matematiikka.js"></script>
+  <script src="js/muisti.js"></script>
+  <script src="js/kieli.js"></script>
+  <script src="js/logiikka.js"></script>
+  <script src="js/hahmotus.js"></script>
+  <script src="js/peli.js"></script>
+
+  <link rel="stylesheet" href="luppoaika-upotus.css">
+  <script src="luppoaika-upotus.js"></script>
+</body>
+</html>
