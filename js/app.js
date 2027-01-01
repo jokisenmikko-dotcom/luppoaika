@@ -32,6 +32,7 @@
     fn(root, currentParams);
     updateNavHighlight();
     if (L.Shell) L.Shell.sync(currentRoute);
+    if (L.applyUpdateIfSafe) L.applyUpdateIfSafe();
   }
 
   L.navigate = function navigate(route, params) {
@@ -160,7 +161,80 @@
       mf.href = 'manifest.json';
       document.head.appendChild(mf);
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        const sw = navigator.serviceWorker;
+        let hadController = Boolean(sw.controller);
+        let updatePending = false;
+        let reloading = false;
+
+        function reloadForUpdate() {
+          if (reloading) return;
+          reloading = true;
+          window.location.reload();
+        }
+
+        function showUpdateButton() {
+          if (document.getElementById('update-available')) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = 'update-available';
+          btn.className = 'update-available';
+          btn.textContent = 'Uusi versio – päivitä';
+          btn.addEventListener('click', reloadForUpdate);
+          document.body.appendChild(btn);
+        }
+
+        // Etusivulla päivitetään kerran automaattisesti. Kesken peliä, piirrosta
+        // tai muistiinpanoa sivua ei ladata uudelleen ilman käyttäjän lupaa.
+        function applyUpdateIfSafe() {
+          if (!updatePending || reloading) return;
+          const modal = document.getElementById('cat-modal');
+          const drawer = document.getElementById('drawer-toggle');
+          const safe = currentRoute === 'home' &&
+            !document.body.classList.contains('fs-mode') &&
+            (!modal || modal.hidden) &&
+            (!drawer || drawer.getAttribute('aria-expanded') !== 'true');
+          if (safe) {
+            try {
+              const key = 'luppoaika_update_reload';
+              const last = Number(window.sessionStorage.getItem(key) || 0);
+              if (Date.now() - last > 60000) {
+                window.sessionStorage.setItem(key, String(Date.now()));
+                reloadForUpdate();
+                return;
+              }
+            } catch (_) {
+              // Jos istuntomuisti ei toimi, jätetään päivitys käyttäjän painettavaksi.
+            }
+          }
+          showUpdateButton();
+        }
+
+        sw.addEventListener('controllerchange', () => {
+          // Ensimmäinen asennus ottaa sivun hallintaan: mitään ei tarvitse ladata uudelleen.
+          if (!hadController) {
+            hadController = Boolean(sw.controller);
+            return;
+          }
+          if (!sw.controller) {
+            hadController = false;
+            return;
+          }
+          updatePending = true;
+          applyUpdateIfSafe();
+        });
+        L.applyUpdateIfSafe = applyUpdateIfSafe;
+
+        let registration = null;
+        sw.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          registration = reg;
+        }).catch(() => {});
+
+        // Tabletti voi pitää sivun auki pitkään: tarkista päivitys, kun sivu palaa näkyviin.
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && registration && navigator.onLine !== false) {
+            registration.update().catch(() => {});
+          }
+        });
       }
     }
   }

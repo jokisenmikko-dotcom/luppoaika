@@ -15,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -152,27 +153,118 @@ def main():
     if check and changed:
         print("apps/ ei ole ajan tasalla – aja: python3 tools/sync_apps.py")
         sys.exit(1)
+    if check:
+        current_sw = (SRC / "sw.js").read_text("utf-8")
+        validate_sw(current_sw)
+        if render_sw(current_sw) != current_sw:
+            print("sw.js ei ole ajan tasalla – aja: python3 tools/sync_apps.py")
+            sys.exit(1)
 
 
 BEGIN = "  // APPS-BEGIN (tools/sync_apps.py päivittää)"
 END = "  // APPS-END"
 
 
-def update_sw():
-    sw = SRC / "sw.js"
-    t = sw.read_text("utf-8")
-    entries = []
-    base = SRC / "apps"
-    for p in sorted(base.rglob("*")):
-        if p.is_file() and p.name != "SYNC.json":
-            entries.append("./apps/" + str(p.relative_to(base)).replace(os.sep, "/"))
-    block = BEGIN + "\n" + "".join(f"  '{e}',\n" for e in entries) + END
+SW_TOKEN = re.compile(
+    r"(?P<skip>\s+|//[^\n]*|/\*.*?\*/)"
+    r"""|(?P<str>'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")"""
+    r"|(?P<comma>,)"
+    r"|(?P<other>.)",
+    re.S,
+)
+
+
+def normalize_assets(t):
+    # Varmista pilkku jokaisen ASSETS-alkion jälkeen, myös ennen APPS-BEGIN-lohkoa.
+    m = re.search(r"const\s+ASSETS\s*=\s*\[", t)
+    if not m:
+        raise SystemExit("sw.js: ASSETS-listaa ei löydy")
+    out = []
+    prev = None
+    last_str = -1
+    pos = m.end()
+    closing = None
+    while pos < len(t):
+        tok = SW_TOKEN.match(t, pos)
+        kind, value = tok.lastgroup, tok.group(0)
+        pos = tok.end()
+        if kind == "skip":
+            out.append(value)
+        elif kind == "comma":
+            if prev is None:
+                raise SystemExit("sw.js: ASSETS-lista alkaa pilkulla")
+            if prev == "str":
+                out.append(value)
+            prev = "comma"
+        elif kind == "str":
+            if prev == "str":
+                out[last_str] += ","
+            out.append(value)
+            last_str = len(out) - 1
+            prev = "str"
+        elif value == "]":
+            closing = pos - 1
+            break
+        else:
+            raise SystemExit(f"sw.js: odottamaton merkki ASSETS-listassa: {value!r}")
+    if closing is None:
+        raise SystemExit("sw.js: ASSETS-listan loppu puuttuu")
+    content = "".join(out)
+    before, sep, after = content.partition(BEGIN)
+    if not sep or END not in after:
+        raise SystemExit("sw.js: APPS-BEGIN- tai APPS-END-merkintä puuttuu")
+    tokens = [x for x in SW_TOKEN.finditer(before) if x.lastgroup != "skip"]
+    if tokens and tokens[-1].lastgroup == "str":
+        before = before[:tokens[-1].end()] + "," + before[tokens[-1].end():]
+    return t[:m.end()] + before + sep + after + t[closing:]
+
+
+def quote_asset(e):
+    encoded = e.replace("\\", "\\\\").replace("'", "\\'")
+    encoded = encoded.replace("\n", "\\n").replace("\r", "\\r")
+    return "'" + encoded + "'"
+
+
+def render_sw(t, entries=None):
+    if entries is None:
+        entries = []
+        base = SRC / "apps"
+        for f in sorted(base.rglob("*")):
+            if f.is_file() and f.name != "SYNC.json":
+                entries.append("./apps/" + str(f.relative_to(base)).replace(os.sep, "/"))
+    entries = list(dict.fromkeys(entries))
+    block = BEGIN + "\n" + "".join(f"  {quote_asset(e)},\n" for e in entries) + END
     if BEGIN in t:
+        if t.count(BEGIN) != 1 or t.count(END) != 1 or t.index(END) < t.index(BEGIN):
+            raise SystemExit("sw.js: virheelliset APPS-BEGIN/APPS-END-merkinnät")
         t = re.sub(re.escape(BEGIN) + r".*?" + re.escape(END), lambda m: block, t, flags=re.S)
     else:
-        t = t.replace("\n];", "\n" + block + "\n];", 1)
-    sw.write_text(t, "utf-8")
-    print(f"sw.js: {len(entries)} upotettua tiedostoa välimuistilistassa")
+        m = re.search(r"const\s+ASSETS\s*=\s*\[", t)
+        close = t.find("\n];", m.end()) if m else -1
+        if close < 0:
+            raise SystemExit("sw.js: ASSETS-listaa ei löydy")
+        t = t[:close] + "\n" + block + t[close:]
+    return normalize_assets(t)
+
+
+def validate_sw(t):
+    node = shutil.which("node")
+    if not node:
+        return
+    result = subprocess.run([node, "--check"], input=t, text=True, encoding="utf-8", capture_output=True)
+    if result.returncode != 0:
+        raise SystemExit("sw.js ei ole kelvollista JavaScriptia:\n" + result.stderr)
+
+
+def update_sw():
+    sw = SRC / "sw.js"
+    old = sw.read_text("utf-8")
+    t = render_sw(old)
+    validate_sw(t)
+    if t != old:
+        sw.write_text(t, "utf-8")
+    count = len([x for x in SW_TOKEN.finditer(t.split(BEGIN, 1)[1].split(END, 1)[0]) if x.lastgroup == "str"])
+    print(f"sw.js: {count} upotettua tiedostoa välimuistilistassa")
 
 
 if __name__ == "__main__":
