@@ -143,7 +143,7 @@
   L.Views.tilastot = function renderTilastot(root) {
     const settings = L.Storage.getSettings();
     const optedInCount = Object.values(settings.saveResults).filter(Boolean).length;
-    const allResults = L.Storage.getResults();
+    const allResults = L.Upotus ? L.Upotus.allResults() : L.Storage.getResults();
     const filtered = state.topicFilter === 'all'
       ? allResults
       : allResults.filter((r) => r.topicKey === state.topicFilter);
@@ -183,6 +183,38 @@
       '<div class="stat-tile"><div class="stat-tile-value">' + avgPct + '</div><div class="stat-tile-label">Keskimääräinen ratkaisu-%</div></div>' +
       '<div class="stat-tile"><div class="stat-tile-value">' + optedInCount + '/' + L.Data.RESULT_TOPICS.length + '</div><div class="stat-tile-label">Aiheita seurannassa</div></div>';
     root.appendChild(summary);
+
+    // v0.5: moduulikohtaiset yhteenvedot, kun Tietotuokion tai Jumppatuokion seuranta on päällä
+    if (L.Upotus && (settings.saveResults.tietotuokio || settings.saveResults.jumppatuokio)) {
+      const modCard = document.createElement('section');
+      modCard.className = 'card';
+      modCard.id = 'stats-modules';
+      modCard.innerHTML = '<h2>Moduulit yhteensä</h2>';
+      const grid = document.createElement('div');
+      grid.className = 'stats-module-grid';
+      L.Data.RESULT_TOPICS.forEach((tp) => {
+        const items = allResults.filter((x) => x.topicKey === tp.key);
+        if (!items.length && !settings.saveResults[tp.key]) return;
+        const sc = items.filter((x) => typeof x.score === 'number' && typeof x.maxScore === 'number' && x.maxScore > 0);
+        const best = sc.length ? Math.max(...sc.map((x) => x.score / x.maxScore)) : null;
+        const bestPts = items.filter((x) => typeof x.pisteet === 'number');
+        const last = items.length ? items.map((x) => x.timestamp).sort().pop() : null;
+        const d = document.createElement('div');
+        d.className = 'stats-module';
+        d.dataset.module = tp.key;
+        d.innerHTML = '<strong>' + escapeHtml(tp.label) + '</strong>' +
+          '<span>' + items.length + ' tulosta</span>' +
+          (best != null ? '<span>Paras: ' + Math.round(best * 100) + ' %</span>' : '') +
+          (last ? '<span class="muted small-text">Viimeisin: ' + L.Storage.formatDateTimeFi(last) + '</span>' : '');
+        grid.appendChild(d);
+      });
+      modCard.appendChild(grid);
+      const note = document.createElement('p');
+      note.className = 'muted small-text';
+      note.textContent = 'Tietotuokion ja Jumppatuokion tulokset luetaan pelien omista ennätyslistoista, joten mukana ovat myös ennen upotusta pelatut pelit. Pelit säilyttävät lajikohtaisesti parhaat tulokset (Tietotuokio 12, Jumppatuokio 8 per laji).';
+      modCard.appendChild(note);
+      root.appendChild(modCard);
+    }
 
     // Kaavio
     const chartCard = document.createElement('section');
@@ -278,7 +310,8 @@
           '<button type="button" class="btn btn-danger-quiet btn-sm" data-delete-result="' + r.id + '">Poista</button>';
 
         row.querySelector('[data-delete-result]').addEventListener('click', () => {
-          L.Storage.deleteResult(r.id);
+          if (r.external && L.Upotus) L.Upotus.hideExternal(r.id);
+          else L.Storage.deleteResult(r.id);
           L.rerender();
         });
         list.appendChild(row);
